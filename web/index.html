@@ -145,6 +145,103 @@
     cursor: pointer;
   }
 
+  #photo-modal {
+    position: fixed;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.65);
+    z-index: 40;
+  }
+
+  #photo-modal.open {
+    display: flex;
+  }
+
+  #photo-modal-card {
+    width: min(860px, 94vw);
+    max-height: 88dvh;
+    background: #101827;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 12px;
+    padding: 14px;
+    overflow: auto;
+  }
+
+  #photo-modal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+
+  #photo-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .photo-thumb {
+    border: 2px solid transparent;
+    border-radius: 10px;
+    overflow: hidden;
+    cursor: pointer;
+    background: #1b273b;
+  }
+
+  .photo-thumb.selected {
+    border-color: #00ff66;
+  }
+
+  .photo-thumb img {
+    width: 100%;
+    height: 92px;
+    object-fit: cover;
+    display: block;
+  }
+
+  .photo-name {
+    font-size: 11px;
+    color: #c8d1dc;
+    padding: 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  #photo-modal-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+  }
+
+  #photo-modal-actions button {
+    border: none;
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  #retake-confirm-btn {
+    background: #f59e0b;
+    color: #111827;
+  }
+
+  #photo-close-btn {
+    background: #334155;
+    color: #e2e8f0;
+  }
+
+  #photo-modal-status {
+    color: #c8d1dc;
+    font-size: 12px;
+    margin-bottom: 8px;
+  }
+
   @media (max-width: 860px) {
     #checklist-panel {
       width: calc(100vw - 20px);
@@ -177,6 +274,20 @@
   </aside>
 </div>
 
+<div id="photo-modal" role="dialog" aria-modal="true" aria-label="Retake photo picker">
+  <div id="photo-modal-card">
+    <div id="photo-modal-head">
+      <h3>Select a photo to retake</h3>
+    </div>
+    <div id="photo-modal-status">Loading room photos...</div>
+    <div id="photo-grid"></div>
+    <div id="photo-modal-actions">
+      <button id="photo-close-btn">Cancel</button>
+      <button id="retake-confirm-btn" disabled>Delete selected and retake</button>
+    </div>
+  </div>
+</div>
+
 <script>
 const API = location.origin;
 
@@ -193,6 +304,11 @@ const checklistItems = document.getElementById("checklist-items");
 const nextRoomBtn = document.getElementById("next-room-btn");
 const retakeBtn = document.getElementById("retake-btn");
 const captureBtn = document.getElementById("capture-btn");
+const photoModal = document.getElementById("photo-modal");
+const photoGrid = document.getElementById("photo-grid");
+const photoModalStatus = document.getElementById("photo-modal-status");
+const photoCloseBtn = document.getElementById("photo-close-btn");
+const retakeConfirmBtn = document.getElementById("retake-confirm-btn");
 
 let detecting = false;
 let tracks = [];
@@ -203,6 +319,7 @@ const TRACK_MAX_DIST = 90;
 const TRACK_MAX_MISSED = 5;
 const SMOOTH_ALPHA = 0.45;
 const storageTarget = { project: "CEC2026", building: "BuildingA", room: "Room1" };
+let selectedRetakeFilename = null;
 
 async function loadChecklist() {
   const fallbackItems = [
@@ -214,7 +331,14 @@ async function loadChecklist() {
   ];
 
   try {
-    const response = await fetch(`${API}/checklist.json`, { cache: "no-store" });
+    // Primary source: generated checklist from Core/User/checklist.py
+    const roomUrl = `${API}/api/checklist/room?project=${encodeURIComponent(storageTarget.project)}&building=${encodeURIComponent(storageTarget.building)}&room=${encodeURIComponent(storageTarget.room)}`;
+    let response = await fetch(roomUrl, { cache: "no-store" });
+
+    // Fallback source: static web/checklist.json
+    if (!response.ok) {
+      response = await fetch(`${API}/checklist.json`, { cache: "no-store" });
+    }
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
     const payload = await response.json();
@@ -479,8 +603,48 @@ function drawAugmentedOverlay(trackedWires) {
 }
 
 captureBtn.addEventListener("click", async () => {
-  captureBtn.disabled = true;
-  captureBtn.textContent = "Saving...";
+  await captureAndStore(captureBtn);
+});
+
+retakeBtn.addEventListener("click", async () => {
+  selectedRetakeFilename = null;
+  retakeConfirmBtn.disabled = true;
+  photoGrid.innerHTML = "";
+  photoModalStatus.textContent = "Loading room photos...";
+  photoModal.classList.add("open");
+  await loadRoomPhotosForRetake();
+});
+
+photoCloseBtn.addEventListener("click", () => {
+  photoModal.classList.remove("open");
+});
+
+retakeConfirmBtn.addEventListener("click", async () => {
+  if (!selectedRetakeFilename) return;
+  retakeConfirmBtn.disabled = true;
+  photoModalStatus.textContent = `Deleting ${selectedRetakeFilename}...`;
+
+  try {
+    const deleteUrl = `${API}/api/photos?project=${encodeURIComponent(storageTarget.project)}&building=${encodeURIComponent(storageTarget.building)}&room=${encodeURIComponent(storageTarget.room)}&filename=${encodeURIComponent(selectedRetakeFilename)}`;
+    const delRes = await fetch(deleteUrl, { method: "DELETE" });
+    if (!delRes.ok) {
+      const msg = await delRes.text();
+      throw new Error(msg || "Delete failed");
+    }
+
+    photoModalStatus.textContent = "Deleted. Capturing new photo...";
+    photoModal.classList.remove("open");
+    await captureAndStore(captureBtn);
+  } catch (err) {
+    console.error(err);
+    photoModalStatus.textContent = "Could not delete selected photo.";
+    retakeConfirmBtn.disabled = false;
+  }
+});
+
+async function captureAndStore(buttonEl) {
+  buttonEl.disabled = true;
+  buttonEl.textContent = "Saving...";
 
   try {
     const blob = await grabFrame();
@@ -496,17 +660,64 @@ captureBtn.addEventListener("click", async () => {
       throw new Error(msg || "Capture failed");
     }
 
-    captureBtn.textContent = "Captured and stored";
+    buttonEl.textContent = "Captured and stored";
+    return true;
   } catch (err) {
     console.error(err);
-    captureBtn.textContent = "Capture failed";
+    buttonEl.textContent = "Capture failed";
+    return false;
   } finally {
     setTimeout(() => {
-      captureBtn.disabled = false;
-      captureBtn.textContent = "Capture screen";
+      buttonEl.disabled = false;
+      buttonEl.textContent = "Capture screen";
     }, 1400);
   }
-});
+}
+
+async function loadRoomPhotosForRetake() {
+  try {
+    const listUrl = `${API}/api/photos?project=${encodeURIComponent(storageTarget.project)}&building=${encodeURIComponent(storageTarget.building)}&room=${encodeURIComponent(storageTarget.room)}`;
+    const res = await fetch(listUrl, { cache: "no-store" });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const payload = await res.json();
+    const photos = Array.isArray(payload?.photos) ? payload.photos : [];
+
+    photoGrid.innerHTML = "";
+    if (!photos.length) {
+      photoModalStatus.textContent = "No photos found in this room yet.";
+      return;
+    }
+
+    photoModalStatus.textContent = "Select one photo to delete and retake.";
+    photos.forEach((p) => {
+      const tile = document.createElement("div");
+      tile.className = "photo-thumb";
+
+      const img = document.createElement("img");
+      img.src = `${API}${p.url}`;
+      img.alt = p.filename;
+
+      const name = document.createElement("div");
+      name.className = "photo-name";
+      name.textContent = p.filename;
+
+      tile.appendChild(img);
+      tile.appendChild(name);
+      tile.addEventListener("click", () => {
+        selectedRetakeFilename = p.filename;
+        for (const n of photoGrid.querySelectorAll(".photo-thumb")) {
+          n.classList.remove("selected");
+        }
+        tile.classList.add("selected");
+        retakeConfirmBtn.disabled = false;
+      });
+      photoGrid.appendChild(tile);
+    });
+  } catch (err) {
+    console.error(err);
+    photoModalStatus.textContent = "Failed to load room photos.";
+  }
+}
 
 loadChecklist();
 startCamera();

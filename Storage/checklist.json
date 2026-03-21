@@ -1,0 +1,38 @@
+[
+  {
+    "project": "CEC2026",
+    "buildings": [
+      {
+        "building": "DemoBuilding",
+        "rooms": [
+          {
+            "room": "Room101",
+            "checklist": [
+              {
+                "name": "photos",
+                "completed": true,
+                "count": 1,
+                "files": [
+                  "b5e3f06d-d9a8-444b-b011-a0b834d0a911.jpg"
+                ]
+              },
+              {
+                "name": "drawings",
+                "completed": false,
+                "count": 0,
+                "files": []
+              },
+              {
+                "name": "other",
+                "completed": false,
+                "count": 0,
+                "files": []
+              }
+            ],
+            "json_path": "Storage\\CEC2026\\DemoBuilding\\Room101\\checklist.json"
+          }
+        ]
+      }
+    ]
+  }
+]
