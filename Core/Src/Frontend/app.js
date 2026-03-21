@@ -784,9 +784,68 @@ function renderRoomButtons() {
     button.addEventListener("click", () => {
       state.selectedRoom = roomName;
       renderRoomButtons();
+      void loadFilesForSelection();
     });
     el.roomButtons.appendChild(button);
   });
+}
+
+async function loadFilesForSelection() {
+  const project = state.selectedProject;
+  const building = state.selectedBuilding;
+  const room = state.selectedRoom;
+
+  if (!project || !building || !room) {
+    if (el.filesList) {
+      el.filesList.innerHTML = "";
+      const item = document.createElement("li");
+      item.textContent = "Select project, building, and room first.";
+      item.classList.add("error");
+      el.filesList.appendChild(item);
+    }
+    return;
+  }
+
+  try {
+    const payload = await api.listFiles(project, building, room);
+    const files = payload.files || payload.data || payload || [];
+    el.filesList.innerHTML = "";
+    if (!files.length) {
+      const item = document.createElement("li");
+      item.textContent = "No files found.";
+      el.filesList.appendChild(item);
+      return;
+    }
+
+    files.forEach((name) => {
+      const item = document.createElement("li");
+      const label = document.createElement("span");
+      label.textContent = name;
+
+      const openBtn = document.createElement("button");
+      openBtn.className = "ghost";
+      openBtn.textContent = canPreviewInline(name) ? "View" : "Open";
+      openBtn.addEventListener("click", () => {
+        const baseUrl = `${API_BASE}/api/files/open?project=${encodeURIComponent(project)}&building=${encodeURIComponent(building)}&room=${encodeURIComponent(room)}&filename=${encodeURIComponent(name)}`;
+        if (canPreviewInline(name)) {
+          const previewUrl = `${API_BASE}/api/files/view?project=${encodeURIComponent(project)}&building=${encodeURIComponent(building)}&room=${encodeURIComponent(room)}&filename=${encodeURIComponent(name)}`;
+          openFilesViewer(name, previewUrl);
+        } else {
+          window.open(baseUrl, "_blank", "noopener,noreferrer");
+        }
+      });
+
+      item.appendChild(label);
+      item.appendChild(openBtn);
+      el.filesList.appendChild(item);
+    });
+  } catch (error) {
+    el.filesList.innerHTML = "";
+    const item = document.createElement("li");
+    item.textContent = `Unable to load files: ${error.message}`;
+    item.classList.add("error");
+    el.filesList.appendChild(item);
+  }
 }
 
 async function checkHealth() {
@@ -901,7 +960,11 @@ function bindEvents() {
   });
 
   el.btnProjectFiles.addEventListener("click", () => {
-    refreshRoomsForBuilding(state.selectedProject, state.selectedBuilding);
+    void refreshRoomsForBuilding(state.selectedProject, state.selectedBuilding).then(() => {
+      if (state.selectedRoom) {
+        void loadFilesForSelection();
+      }
+    });
     showScreen("files-room");
   });
 
@@ -921,61 +984,11 @@ function bindEvents() {
     refreshRoomsForBuilding(state.selectedProject, state.selectedBuilding);
   });
 
-  el.btnFilesRefresh.addEventListener("click", async () => {
-    const project = state.selectedProject;
-    const building = state.selectedBuilding;
-    const room = state.selectedRoom;
-
-    if (!project || !building || !room) {
-      el.filesList.innerHTML = "";
-      const item = document.createElement("li");
-      item.textContent = "Select project, building, and room first.";
-      item.classList.add("error");
-      el.filesList.appendChild(item);
-      return;
-    }
-
-    try {
-      const payload = await api.listFiles(project, building, room);
-      const files = payload.files || payload.data || payload || [];
-      el.filesList.innerHTML = "";
-      if (!files.length) {
-        const item = document.createElement("li");
-        item.textContent = "No files found.";
-        el.filesList.appendChild(item);
-        return;
-      }
-
-      files.forEach((name) => {
-        const item = document.createElement("li");
-        const label = document.createElement("span");
-        label.textContent = name;
-
-        const openBtn = document.createElement("button");
-        openBtn.className = "ghost";
-        openBtn.textContent = canPreviewInline(name) ? "View" : "Open";
-        openBtn.addEventListener("click", () => {
-          const baseUrl = `${API_BASE}/api/files/open?project=${encodeURIComponent(project)}&building=${encodeURIComponent(building)}&room=${encodeURIComponent(room)}&filename=${encodeURIComponent(name)}`;
-          if (canPreviewInline(name)) {
-            const previewUrl = `${API_BASE}/api/files/view?project=${encodeURIComponent(project)}&building=${encodeURIComponent(building)}&room=${encodeURIComponent(room)}&filename=${encodeURIComponent(name)}`;
-            openFilesViewer(name, previewUrl);
-          } else {
-            window.open(baseUrl, "_blank", "noopener,noreferrer");
-          }
-        });
-
-        item.appendChild(label);
-        item.appendChild(openBtn);
-        el.filesList.appendChild(item);
-      });
-    } catch (error) {
-      el.filesList.innerHTML = "";
-      const item = document.createElement("li");
-      item.textContent = `Unable to load files: ${error.message}`;
-      item.classList.add("error");
-      el.filesList.appendChild(item);
-    }
-  });
+  if (el.btnFilesRefresh) {
+    el.btnFilesRefresh.addEventListener("click", () => {
+      void loadFilesForSelection();
+    });
+  }
 
   el.btnAddProject.addEventListener("click", async () => {
     const name = el.newProjectName.value.trim();
