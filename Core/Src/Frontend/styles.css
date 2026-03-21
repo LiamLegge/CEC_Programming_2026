@@ -257,6 +257,12 @@ h3 {
   margin: 12px 0;
 }
 
+.tutorial-save-status {
+  margin-top: 8px;
+  font-size: 0.94rem;
+  color: var(--ink-soft);
+}
+
 .tutorial-score-item {
   padding: 10px 12px;
   border-radius: 10px;
@@ -264,6 +270,13 @@ h3 {
   border: 1px solid var(--line);
   font-size: 1.05rem;
   font-weight: 600;
+}
+
+.tutorial-score-rule {
+  margin-top: 6px;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+  font-weight: 500;
 }
 
 .tutorial-score-item.is-correct {
@@ -274,6 +287,20 @@ h3 {
 .tutorial-score-item.is-wrong {
   background: rgba(154, 27, 46, 0.24);
   border-color: rgba(154, 27, 46, 0.55);
+}
+
+.tutorial-save-error {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  margin: 0;
+  max-width: min(520px, 44vw);
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(154, 27, 46, 0.6);
+  background: rgba(154, 27, 46, 0.35);
+  color: #ffe8ec;
+  font-size: 0.9rem;
 }
 
 .form-grid {
@@ -432,5 +459,10 @@ button.ghost {
 
   .hud-text {
     font-size: 1rem;
+  }
+
+  .tutorial-save-error {
+    position: static;
+    max-width: 100%;
   }
 }

@@ -1,6 +1,9 @@
 import base64
+import json
 import os
 import tempfile
+import uuid
+from datetime import datetime
 from pathlib import Path
 
 import cv2
@@ -9,11 +12,12 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
 
 try:
     from Core.User.files import BASE_DIR, list_files, save_file
 except Exception:
-    BASE_DIR = "Storage"
+    BASE_DIR = str((Path(__file__).resolve().parent.parent / "Storage").resolve())
     list_files = None
     save_file = None
 
@@ -138,6 +142,36 @@ def _safe_photo_dir(project: str, building: str, room: str) -> Path:
     return photo_dir
 
 
+def _safe_storage_dir(project: str, building: str, room: str, category: str) -> Path:
+    base = Path(BASE_DIR).resolve()
+    target = (base / project / building / room / category).resolve()
+    if not str(target).startswith(str(base)):
+        raise HTTPException(status_code=400, detail="Invalid storage path")
+    target.mkdir(parents=True, exist_ok=True)
+    return target
+
+
+class TutorialStepPayload(BaseModel):
+    step_index: int
+    question: str
+    rule: str
+    answer: str
+    is_correct: bool
+    matched_groups: int
+    required_groups: int
+    total_groups: int
+    photo_saved_as: str | None = None
+    photo_path: str | None = None
+
+
+class TutorialSubmitPayload(BaseModel):
+    session_id: str
+    project: str = "tutorial"
+    building: str = "tutorial"
+    room: str = "answers"
+    steps: list[TutorialStepPayload]
+
+
 # ── Red-wire detection via HSV colour filtering ────────────────────────────
 
 def detect_red(image_bytes: bytes, min_area: int = 300) -> dict:
@@ -252,9 +286,6 @@ async def capture_screen(
     room: str = Form("Room1"),
 ):
     """Capture current frame and store it via Core/User/files.py storage structure."""
-    if save_file is None:
-        raise HTTPException(status_code=500, detail="Storage module unavailable")
-
     ext = Path(image.filename or "capture.jpg").suffix.lower()
     if ext not in {".jpg", ".jpeg", ".png"}:
         ext = ".jpg"
@@ -263,37 +294,68 @@ async def capture_screen(
     if not data:
         raise HTTPException(status_code=400, detail="Empty image")
 
-    temp_path: str | None = None
-    try:
-        with tempfile.NamedTemporaryFile(delete=False, suffix=ext) as temp:
-            temp.write(data)
-            temp_path = temp.name
+    result = None
+    storage_mode = "fallback"
+    fallback_reason = None
 
-        result = save_file(
-            source_path=temp_path,
-            project=project,
-            building=building,
-            room=room,
-            category_override="photos",
-        )
-    except FileNotFoundError as exc:
-        raise HTTPException(status_code=400, detail=str(exc))
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc))
-    except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Failed to store capture: {exc}")
-    finally:
-        if temp_path:
-            try:
-                Path(temp_path).unlink(missing_ok=True)
-            except Exception:
-                pass
+    if save_file is not None:
+        temp_path: str | None = None
+        try:
+            with tempfile.NamedTemporaryFile(delete=False, suffix=ext) as temp:
+                temp.write(data)
+                temp_path = temp.name
+
+            result = save_file(
+                source_path=temp_path,
+                project=project,
+                building=building,
+                room=room,
+                category_override="photos",
+            )
+            storage_mode = "core-user-files"
+        except Exception as exc:
+            fallback_reason = str(exc)
+        finally:
+            if temp_path:
+                try:
+                    Path(temp_path).unlink(missing_ok=True)
+                except Exception:
+                    pass
+
+    if result is None:
+        try:
+            photo_dir = _safe_storage_dir(project, building, room, "photos")
+            saved_as = f"{uuid.uuid4()}{ext}"
+            target_path = (photo_dir / saved_as).resolve()
+            if not str(target_path).startswith(str(photo_dir)):
+                raise HTTPException(status_code=400, detail="Invalid filename")
+            target_path.write_bytes(data)
+
+            result = {
+                "status": "success",
+                "original_filename": image.filename or f"capture{ext}",
+                "saved_as": saved_as,
+                "project": project,
+                "building": building,
+                "room": room,
+                "category": "photos",
+                "path": str(target_path),
+            }
+        except HTTPException:
+            raise
+        except Exception as exc:
+            detail = f"Failed to store capture: {exc}"
+            if fallback_reason:
+                detail = f"{detail}; initial storage error: {fallback_reason}"
+            raise HTTPException(status_code=500, detail=detail)
 
     return {
         "ok": True,
         "project": project,
         "building": building,
         "room": room,
+        "storage_mode": storage_mode,
+        "fallback_reason": fallback_reason,
         "storage": result,
     }
 
@@ -359,6 +421,42 @@ def delete_room_photo(
         raise HTTPException(status_code=500, detail=f"Delete failed: {exc}")
 
     return {"ok": True, "deleted": safe_name}
+
+
+@app.post("/api/tutorial/submit")
+def submit_tutorial_answers(payload: TutorialSubmitPayload):
+    target_dir = _safe_storage_dir(payload.project, payload.building, payload.room, "other")
+
+    safe_session = "".join(ch for ch in payload.session_id if ch.isalnum() or ch in {"-", "_"}).strip("-")
+    if not safe_session:
+        safe_session = datetime.utcnow().strftime("tutorial-%Y%m%d-%H%M%S")
+
+    target_path = (target_dir / f"{safe_session}.json").resolve()
+    if not str(target_path).startswith(str(target_dir)):
+        raise HTTPException(status_code=400, detail="Invalid filename")
+
+    doc = {
+        "session_id": payload.session_id,
+        "project": payload.project,
+        "building": payload.building,
+        "room": payload.room,
+        "saved_at": datetime.utcnow().isoformat() + "Z",
+        "steps": [step.model_dump() for step in payload.steps],
+    }
+
+    try:
+        target_path.write_text(json.dumps(doc, indent=2), encoding="utf-8")
+    except OSError as exc:
+        raise HTTPException(status_code=500, detail=f"Failed to save tutorial answers: {exc}")
+
+    return {
+        "ok": True,
+        "project": payload.project,
+        "building": payload.building,
+        "room": payload.room,
+        "saved_as": target_path.name,
+        "path": str(target_path),
+    }
 
 
 # Mount static web frontend LAST so API routes take priority
