@@ -1,0 +1,207 @@
+{
+  "metadata": {
+    "name": "Gold Answer Set",
+    "version": "1.0.0",
+    "usage": "Compare verifier decision with expected_is_correct for accuracy tracking.",
+    "target_metrics": {
+      "overall_accuracy_min": 0.9,
+      "false_positive_rate_max": 0.05
+    }
+  },
+  "cases": [
+    {
+      "case_id": "q1_en_01",
+      "question_id": "q1_smoke_alarm_coverage",
+      "language": "en",
+      "answer_text": "You need smoke alarms in every dwelling unit and on every floor.",
+      "expected_is_correct": true,
+      "label_reason": "All required concepts present."
+    },
+    {
+      "case_id": "q1_en_02",
+      "question_id": "q1_smoke_alarm_coverage",
+      "language": "en",
+      "answer_text": "At least one smoke detector must be on each storey in each unit.",
+      "expected_is_correct": true,
+      "label_reason": "Semantic match for all concepts."
+    },
+    {
+      "case_id": "q1_en_03",
+      "question_id": "q1_smoke_alarm_coverage",
+      "language": "en",
+      "answer_text": "There should be one smoke alarm in the hallway of the home.",
+      "expected_is_correct": false,
+      "label_reason": "Missing every dwelling unit and each storey requirements."
+    },
+    {
+      "case_id": "q1_en_04",
+      "question_id": "q1_smoke_alarm_coverage",
+      "language": "en",
+      "answer_text": "Smoke alarms are required only in bedrooms.",
+      "expected_is_correct": false,
+      "label_reason": "Incomplete and incorrect scope."
+    },
+    {
+      "case_id": "q1_fr_01",
+      "question_id": "q1_smoke_alarm_coverage",
+      "language": "fr",
+      "answer_text": "Il faut un avertisseur de fumee dans chaque logement et a chaque etage.",
+      "expected_is_correct": true,
+      "label_reason": "All required FR concepts present."
+    },
+    {
+      "case_id": "q1_fr_02",
+      "question_id": "q1_smoke_alarm_coverage",
+      "language": "fr",
+      "answer_text": "Il faut des detecteurs de fumee dans toutes les unites d habitation et sur chaque niveau.",
+      "expected_is_correct": true,
+      "label_reason": "Semantic equivalent in FR."
+    },
+    {
+      "case_id": "q1_fr_03",
+      "question_id": "q1_smoke_alarm_coverage",
+      "language": "fr",
+      "answer_text": "Un detecteur dans le corridor suffit.",
+      "expected_is_correct": false,
+      "label_reason": "Missing each dwelling unit and each storey concepts."
+    },
+    {
+      "case_id": "q1_fr_04",
+      "question_id": "q1_smoke_alarm_coverage",
+      "language": "fr",
+      "answer_text": "Seulement la cuisine a besoin d un avertisseur.",
+      "expected_is_correct": false,
+      "label_reason": "Incorrect requirement."
+    },
+
+    {
+      "case_id": "q2_en_01",
+      "question_id": "q2_exposed_live_parts",
+      "language": "en",
+      "answer_text": "Any exposed live conductor must be guarded to prevent accidental contact or enclosed where people cannot reach it.",
+      "expected_is_correct": true,
+      "label_reason": "Contains exposure, protection, and inaccessible option."
+    },
+    {
+      "case_id": "q2_en_02",
+      "question_id": "q2_exposed_live_parts",
+      "language": "en",
+      "answer_text": "Bare energized parts must be protected from touch, or placed in an inaccessible compartment.",
+      "expected_is_correct": true,
+      "label_reason": "Semantic complete match."
+    },
+    {
+      "case_id": "q2_en_03",
+      "question_id": "q2_exposed_live_parts",
+      "language": "en",
+      "answer_text": "Exposed wire is fine if it is high up on a wall.",
+      "expected_is_correct": false,
+      "label_reason": "Fails protection/inaccessible requirement."
+    },
+    {
+      "case_id": "q2_en_04",
+      "question_id": "q2_exposed_live_parts",
+      "language": "en",
+      "answer_text": "You just need to label exposed wiring.",
+      "expected_is_correct": false,
+      "label_reason": "Incorrect corrective action."
+    },
+    {
+      "case_id": "q2_fr_01",
+      "question_id": "q2_exposed_live_parts",
+      "language": "fr",
+      "answer_text": "Une partie sous tension exposee doit etre protegee contre le contact accidentel ou rendue inaccessible.",
+      "expected_is_correct": true,
+      "label_reason": "All FR required concepts present."
+    },
+    {
+      "case_id": "q2_fr_02",
+      "question_id": "q2_exposed_live_parts",
+      "language": "fr",
+      "answer_text": "Les conducteurs energises nus doivent etre enfermes ou proteges pour eviter le toucher.",
+      "expected_is_correct": true,
+      "label_reason": "Semantic complete FR response."
+    },
+    {
+      "case_id": "q2_fr_03",
+      "question_id": "q2_exposed_live_parts",
+      "language": "fr",
+      "answer_text": "Un fil expose est acceptable tant qu il n est pas casse.",
+      "expected_is_correct": false,
+      "label_reason": "Incorrect statement."
+    },
+    {
+      "case_id": "q2_fr_04",
+      "question_id": "q2_exposed_live_parts",
+      "language": "fr",
+      "answer_text": "Il faut juste mettre un autocollant de danger.",
+      "expected_is_correct": false,
+      "label_reason": "Missing required protection/inaccessible concept."
+    },
+
+    {
+      "case_id": "q3_en_01",
+      "question_id": "q3_co_alarm",
+      "language": "en",
+      "answer_text": "A CO alarm is required in every dwelling unit with a heating appliance or direct access to an indoor garage.",
+      "expected_is_correct": true,
+      "label_reason": "All required concepts present."
+    },
+    {
+      "case_id": "q3_en_02",
+      "question_id": "q3_co_alarm",
+      "language": "en",
+      "answer_text": "Install a carbon monoxide detector in each unit if there is a furnace, or if the unit connects directly to an indoor parking garage.",
+      "expected_is_correct": true,
+      "label_reason": "Semantic full match."
+    },
+    {
+      "case_id": "q3_en_03",
+      "question_id": "q3_co_alarm",
+      "language": "en",
+      "answer_text": "CO alarms are only required in the garage itself.",
+      "expected_is_correct": false,
+      "label_reason": "Wrong location/scope."
+    },
+    {
+      "case_id": "q3_en_04",
+      "question_id": "q3_co_alarm",
+      "language": "en",
+      "answer_text": "A CO alarm is needed when there is a gas stove, otherwise not needed.",
+      "expected_is_correct": false,
+      "label_reason": "Missing required trigger conditions."
+    },
+    {
+      "case_id": "q3_fr_01",
+      "question_id": "q3_co_alarm",
+      "language": "fr",
+      "answer_text": "Un avertisseur de monoxyde de carbone est requis dans chaque logement avec appareil de chauffage ou acces direct a un garage interieur.",
+      "expected_is_correct": true,
+      "label_reason": "All FR required concepts present."
+    },
+    {
+      "case_id": "q3_fr_02",
+      "question_id": "q3_co_alarm",
+      "language": "fr",
+      "answer_text": "Il faut un detecteur CO dans chaque unite s il y a chauffage ou un acces direct au stationnement interieur.",
+      "expected_is_correct": true,
+      "label_reason": "Semantic FR equivalent."
+    },
+    {
+      "case_id": "q3_fr_03",
+      "question_id": "q3_co_alarm",
+      "language": "fr",
+      "answer_text": "L avertisseur CO est seulement obligatoire dans les batiments commerciaux.",
+      "expected_is_correct": false,
+      "label_reason": "Incorrect occupancy scope."
+    },
+    {
+      "case_id": "q3_fr_04",
+      "question_id": "q3_co_alarm",
+      "language": "fr",
+      "answer_text": "Il faut un avertisseur seulement s il y a un garage, le chauffage ne compte pas.",
+      "expected_is_correct": false,
+      "label_reason": "Missing one required trigger condition logic."
+    }
+  ]
+}

@@ -43,34 +43,36 @@ def list_projects() -> list[str]:
         return []
     return [d for d in os.listdir(BASE_DIR) if os.path.isdir(os.path.join(BASE_DIR, d))]
 
-def list_buildings(projects: str) -> list[str]:
+def list_buildings(project: str) -> list[str]:
     """All Existing Buildings"""
-    project_path = os.path.join(BASE_DIR, projects)
+    project_path = os.path.join(BASE_DIR, project)
     if not os.path.exists(project_path):
         return []
     return [d for d in os.listdir(project_path) if os.path.isdir(os.path.join(project_path, d))]
 
-def list_rooms(projects: str, buildings: str) -> list[str]:
+def list_rooms(project: str, building: str) -> list[str]:
     """All Existing Rooms"""
-    building_path = os.path.join(BASE_DIR, projects, buildings)
+    building_path = os.path.join(BASE_DIR, project, building)
     if not os.path.exists(building_path):
         return []
     return [d for d in os.listdir(building_path) if os.path.isdir(os.path.join(building_path, d))]
 
-def list_files(projects: str, buildings: str, rooms: str, category: str) -> list[str]:
+def list_files(project: str, building: str, room: str, category: str) -> list[str]:
     """All Existing Files"""
-    folder = os.path.join(BASE_DIR, projects, buildings, rooms, category)
+    folder = os.path.join(BASE_DIR, project, building, room, category)
     if not os.path.exists(folder):
         return []
     return [f for f in os.listdir(folder) if os.path.isfile(os.path.join(folder, f))]
 
-def save_file(source_path: str, projects: str, buildings: str, rooms: str, category_override: str = None) -> dict:
+# Save a new file
+def save_file(source_path: str, project: str, building: str, room: str, category_override: str = None) -> dict:
+    """Save a file to the structured storage system"""
     # Copy file from source into structure
     if not os.path.isfile(source_path):
         raise FileNotFoundError(f"File not found: {source_path}")
     
-    original_path = os.path.basename(source_path)
-    _, ext = os.path.splitext(original_path)
+    original_filename = os.path.basename(source_path)
+    _, ext = os.path.splitext(original_filename)
     ext = ext.lower()
 
     # Determine category 
@@ -83,17 +85,56 @@ def save_file(source_path: str, projects: str, buildings: str, rooms: str, categ
         
 
     # Build directory
-    target_dir = os.path.join(BASE_DIR, projects, buildings, rooms, category)
+    target_dir = os.path.join(BASE_DIR, project, building, room, category)
     os.makedirs(target_dir, exist_ok=True)
 
     unique_filename = f"{uuid.uuid4()}{ext}"
     file_path = os.path.join(target_dir, unique_filename)
 
     shutil.copy2(source_path, file_path)
-
+    
     return {
         "status": "success",
-        "original_filename": original_path,
+        "original_filename": original_filename,
         "saved_as": unique_filename,
-        "folder": target_dir,
+        "project": project,
+        "building": building,
+        "room": room,
+        "category": category,
+        "path": file_path,
     }
+
+# Explore current files 
+def explore(project: str = None, building: str = None, room: str = None, category: str = None):
+    """Explore file structure"""
+    if project is None:
+        projects = list_projects()
+        if not projects:
+            print("No projects found.")
+        else:
+            for p in projects:
+                print(f"Project: {p}")
+    elif building is None:
+        buildings = list_buildings(project)
+        if not buildings:
+            print(f"No buildings found in project '{project}'.")
+        else:
+            for b in buildings:
+                print(f"Building: {b}")
+    elif room is None:
+        rooms = list_rooms(project, building)
+        if not rooms:
+            print(f"No rooms found in building '{building}' of project '{project}'.")
+        else:
+            for r in rooms:
+                print(f"Room: {r}")
+    elif category is None:
+        for cat in CATEGORIES:
+            files = list_files(project, building, room, cat)
+    else:
+        files = list_files(project, building, room, category)
+        if not files:
+            print(f"No files found in category {project}/{building}/{room}/{category}'.")
+        else:
+            for f in files:
+                print(f"File: {f}")

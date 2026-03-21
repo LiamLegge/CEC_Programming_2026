@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CEC Frontend Menu</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <video id="camera-bg" autoplay playsinline muted></video>
+  <div class="camera-overlay" aria-hidden="true"></div>
+
+  <main class="layout">
+    <section class="panel content-panel">
+      <header class="content-head">
+        <h2 id="screen-title">Main menu</h2>
+        <div class="head-actions">
+          <button id="btn-home" class="ghost" hidden>Main menu</button>
+          <span id="camera-status" class="chip">Camera: starting</span>
+          <span id="api-status" class="chip">API: not checked</span>
+        </div>
+      </header>
+
+      <article class="screen active" id="screen-main-menu">
+        <h3>Main menu</h3>
+        <div class="menu-grid">
+          <button id="btn-main-scan" class="menu-btn">Scan</button>
+          <button id="btn-main-files" class="menu-btn">Files</button>
+          <button id="btn-main-tutorial" class="menu-btn">Tutorial</button>
+        </div>
+      </article>
+
+      <article class="screen" id="screen-files-menu">
+        <h3>Files menu</h3>
+        <div class="menu-grid menu-grid-2">
+          <button id="btn-files-view-menu" class="menu-btn">View files</button>
+          <button id="btn-files-add-menu" class="menu-btn">Add project</button>
+        </div>
+        <div class="row">
+          <button id="btn-files-back-main" class="ghost">Back to main menu</button>
+        </div>
+      </article>
+
+      <article class="screen" id="screen-scan-project">
+        <h3>Scan - Pick project</h3>
+        <div class="row">
+          <button id="btn-scan-back-main" class="ghost">Back to main menu</button>
+          <select id="scan-project-select"></select>
+          <button id="btn-load-projects" class="ghost">Reload projects</button>
+          <button id="btn-to-room" class="primary">Continue to pick room</button>
+        </div>
+        <p id="scan-project-result" class="result"></p>
+      </article>
+
+      <article class="screen" id="screen-scan-room">
+        <h3>Scan - Pick room</h3>
+        <div class="row">
+          <select id="scan-room-select"></select>
+          <button id="btn-load-rooms" class="ghost">Reload rooms</button>
+          <button id="btn-to-run-scan" class="primary">Continue to run</button>
+        </div>
+        <p id="scan-room-result" class="result"></p>
+      </article>
+
+      <article class="screen" id="screen-scan-run">
+        <h3>Run scan program</h3>
+        <button id="btn-run-scan" class="primary">Run program</button>
+        <div id="scan-run-box" class="program-box">Waiting...</div>
+      </article>
+
+      <article class="screen" id="screen-files-view">
+        <h3>Files - View files</h3>
+        <div class="form-grid">
+          <label>Project
+            <select id="files-project-select"></select>
+          </label>
+          <label>Room
+            <select id="files-room-select"></select>
+          </label>
+        </div>
+        <div class="row">
+          <button id="btn-files-view-back-menu" class="ghost">Back to files menu</button>
+          <button id="btn-files-refresh" class="primary">View files</button>
+        </div>
+        <ul id="files-list" class="list"></ul>
+      </article>
+
+      <article class="screen" id="screen-files-add-project">
+        <h3>Files - Add project</h3>
+        <div class="row">
+          <button id="btn-files-add-back-menu" class="ghost">Back to files menu</button>
+          <input id="new-project-name" type="text" placeholder="Project name" />
+          <button id="btn-add-project" class="primary">Add project</button>
+        </div>
+        <p id="add-project-result" class="result"></p>
+      </article>
+
+      <article class="screen" id="screen-tutorial-program">
+        <div class="tutorial-hud">
+          <section class="hud-card blueprint-card">
+            <p class="hud-label">Blueprint</p>
+            <div id="tutorial-blueprint" class="blueprint-box">Blueprint preview</div>
+          </section>
+
+          <section class="hud-card prompt-card">
+            <p class="hud-label">Prompt</p>
+            <p id="tutorial-prompt" class="hud-text">Press Tutorial to begin.</p>
+          </section>
+
+          <section class="hud-card photo-card">
+            <p class="hud-label">Photo</p>
+            <button id="btn-tutorial-photo-done" class="primary">Photo captured</button>
+          </section>
+
+          <section class="hud-card dictation-card">
+            <p class="hud-label">Dictation</p>
+            <p id="tutorial-dictation" class="hud-text">Waiting for question prompt...</p>
+          </section>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

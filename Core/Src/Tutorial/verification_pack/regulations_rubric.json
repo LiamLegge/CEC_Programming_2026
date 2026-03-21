@@ -1,0 +1,219 @@
+{
+  "metadata": {
+    "name": "Quebec Residential Inspection POC",
+    "version": "1.0.0",
+    "language_support": ["en", "fr"],
+    "scoring_policy": {
+      "partial_credit": false,
+      "retries_allowed": false,
+      "pass_threshold": 0.75,
+      "proof_of_concept_question_count": 3
+    },
+    "grading_method": "keyword_rules_only",
+    "notes": "Use keyword and synonym matching for speech variation. Mark correct only when all required concepts are present."
+  },
+  "questions": [
+    {
+      "question_id": "q1_smoke_alarm_coverage",
+      "difficulty": "medium",
+      "element_name": {
+        "en": "Smoke alarm coverage",
+        "fr": "Couverture des avertisseurs de fumee"
+      },
+      "capture_prompt": {
+        "en": "Take a photo of smoke alarm placement for this dwelling area.",
+        "fr": "Prenez une photo de l emplacement des avertisseurs de fumee pour cette zone du logement."
+      },
+      "regulation_prompt": {
+        "en": "Explain the smoke alarm placement rule that applies here.",
+        "fr": "Expliquez la regle d emplacement des avertisseurs de fumee qui s applique ici."
+      },
+      "regulation_reference": {
+        "citation": "Quebec Safety Code B-1.1, r.3, section 353(1)",
+        "workspace_source": "Documentation/Bulding codes Quebec.txt",
+        "workspace_lines": [5684, 5691]
+      },
+      "rule_text": {
+        "en": "Smoke alarms must be installed in every dwelling unit and on each storey.",
+        "fr": "Les avertisseurs de fumee doivent etre installes dans chaque logement et a chaque etage."
+      },
+      "required_concepts": {
+        "en": [
+          "smoke alarm",
+          "every dwelling unit",
+          "each storey"
+        ],
+        "fr": [
+          "avertisseur de fumee",
+          "chaque logement",
+          "chaque etage"
+        ]
+      },
+      "acceptable_variants": {
+        "en": [
+          "smoke detector",
+          "smoke alarm",
+          "every home unit",
+          "all dwelling units",
+          "every floor",
+          "each floor"
+        ],
+        "fr": [
+          "detecteur de fumee",
+          "avertisseur de fumee",
+          "chaque unite d habitation",
+          "tous les logements",
+          "chaque niveau",
+          "a chaque etage"
+        ]
+      },
+      "common_incorrect_patterns": [
+        "one alarm per building only",
+        "alarm only in hallway",
+        "alarm only where kitchen exists"
+      ]
+    },
+    {
+      "question_id": "q2_exposed_live_parts",
+      "difficulty": "hard",
+      "element_name": {
+        "en": "Exposed wire and live parts",
+        "fr": "Fil expose et parties sous tension"
+      },
+      "capture_prompt": {
+        "en": "Take a photo showing any exposed wire or live electrical part in this room.",
+        "fr": "Prenez une photo montrant tout fil expose ou toute partie electrique sous tension dans cette piece."
+      },
+      "regulation_prompt": {
+        "en": "State the regulation for exposed live electrical parts.",
+        "fr": "Indiquez la reglementation concernant les parties electriques sous tension exposees."
+      },
+      "regulation_reference": {
+        "citation": "Quebec Safety Code B-1.1, r.3, section 15",
+        "workspace_source": "Documentation/Bulding codes Quebec.txt",
+        "workspace_lines": [515, 515]
+      },
+      "rule_text": {
+        "en": "A bare live part must be protected against accidental contact or located in an inaccessible place or compartment.",
+        "fr": "Une partie nue sous tension doit etre protegee contre le contact accidentel ou placee dans un endroit ou compartiment inaccessible."
+      },
+      "required_concepts": {
+        "en": [
+          "bare live part or exposed conductor",
+          "protect against accidental contact",
+          "or place in inaccessible location"
+        ],
+        "fr": [
+          "partie nue sous tension ou conducteur expose",
+          "proteger contre le contact accidentel",
+          "ou placer dans un endroit inaccessible"
+        ]
+      },
+      "acceptable_variants": {
+        "en": [
+          "exposed live wire",
+          "energized conductor",
+          "prevent touching",
+          "guarded",
+          "enclosed",
+          "inaccessible compartment"
+        ],
+        "fr": [
+          "fil sous tension expose",
+          "conducteur energise",
+          "eviter le contact",
+          "protege",
+          "enferme",
+          "compartiment inaccessible"
+        ]
+      },
+      "common_incorrect_patterns": [
+        "just paint over exposed wire",
+        "allow exposed wires if temporary",
+        "only protect if children present"
+      ]
+    },
+    {
+      "question_id": "q3_co_alarm",
+      "difficulty": "medium",
+      "element_name": {
+        "en": "Carbon monoxide alarm",
+        "fr": "Avertisseur de monoxyde de carbone"
+      },
+      "capture_prompt": {
+        "en": "Take a photo of the carbon monoxide alarm location or the related risk source.",
+        "fr": "Prenez une photo de l emplacement de l avertisseur de monoxyde de carbone ou de la source de risque associee."
+      },
+      "regulation_prompt": {
+        "en": "Explain when a carbon monoxide alarm is required in a dwelling unit.",
+        "fr": "Expliquez quand un avertisseur de monoxyde de carbone est requis dans un logement."
+      },
+      "regulation_reference": {
+        "citation": "Quebec Safety Code B-1.1, r.3, section 359",
+        "workspace_source": "Documentation/Bulding codes Quebec.txt",
+        "workspace_lines": [5768, 5773]
+      },
+      "rule_text": {
+        "en": "A carbon monoxide alarm must be installed in every dwelling unit that contains a heating appliance or has direct access to an indoor parking garage.",
+        "fr": "Un avertisseur de monoxyde de carbone doit etre installe dans chaque logement qui contient un appareil de chauffage ou qui a un acces direct a un garage interieur."
+      },
+      "required_concepts": {
+        "en": [
+          "carbon monoxide alarm",
+          "heating appliance",
+          "or direct access to indoor parking garage"
+        ],
+        "fr": [
+          "avertisseur de monoxyde de carbone",
+          "appareil de chauffage",
+          "ou acces direct a un garage interieur"
+        ]
+      },
+      "acceptable_variants": {
+        "en": [
+          "CO alarm",
+          "CO detector",
+          "furnace or heater",
+          "indoor garage access"
+        ],
+        "fr": [
+          "detecteur CO",
+          "alarme CO",
+          "chauffage",
+          "acces garage interieur"
+        ]
+      },
+      "common_incorrect_patterns": [
+        "CO alarm only needed in garage",
+        "required only for commercial buildings",
+        "required only if gas stove exists"
+      ]
+    }
+  ],
+  "verifier_output_contract": {
+    "type": "object",
+    "required": ["is_correct", "reason", "confidence", "detected_language"],
+    "properties": {
+      "is_correct": "boolean",
+      "reason": "string",
+      "confidence": "number_0_to_1",
+      "detected_language": "en_or_fr"
+    }
+  },
+  "keyword_verification_policy": {
+    "normalization": [
+      "lowercase",
+      "strip punctuation",
+      "collapse whitespace",
+      "basic singular/plural tolerance"
+    ],
+    "matching_rule": "A response is correct only if every required concept group has at least one matched phrase or accepted variant in the same language.",
+    "fallback_rule": "If answer language is mixed or unclear, evaluate both EN and FR concept sets and use the higher concept coverage.",
+    "confidence_guidance": {
+      "1.0": "All concept groups matched clearly",
+      "0.8": "All concept groups matched with minor phrasing ambiguity",
+      "0.5": "Some concept groups matched",
+      "0.2": "No meaningful concept match"
+    }
+  }
+}
