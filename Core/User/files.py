@@ -27,6 +27,36 @@ OTHER_EXTENSION = {
 
 CATEGORIES = ["photos", "drawings", "other"]
 
+def create_project(name: str) -> dict:
+    """Create new project"""
+    project_path = os.path.join(BASE_DIR, name)
+    if os.path.exists(project_path):
+        raise ValueError(f"Project '{name}' already exists.")
+    os.makedirs(project_path, exist_ok=True)
+    return {"status": "success", "project": name}
+
+def create_building(project: str, building: str) -> dict:
+    """Create new building"""
+    project_path = os.path.join(BASE_DIR, project)
+    if not os.path.exists(project_path):
+        raise FileNotFoundError(f"Project '{project}' does not exist.")
+    building_path = os.path.join(project_path, building)
+    if os.path.exists(building_path):
+        raise ValueError(f"Building '{building}' already exists.")
+    os.makedirs(building_path)
+    return {"status": "success", "project": project, "building": building}
+
+def create_room(project: str, building: str, room: str) -> dict:    
+    """Create new room"""
+    building_path = os.path.join(BASE_DIR, project, building)
+    if not os.path.exists(building_path):
+        raise FileNotFoundError(f"Building '{building}' does not exist.")
+    room_path = os.path.join(building_path, room)
+    if os.path.exists(room_path):
+        raise ValueError(f"Room '{room}' already exists.")
+    os.makedirs(room_path)
+    return {"status": "success", "project": project, "building": building, "room": room}
+
 def get_category(ext: str) -> str:
     ext = ext.lower()
     if ext in PHOTO_EXTENSION:
