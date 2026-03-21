@@ -1,0 +1,29 @@
+{
+  "project": "HighSchool_Renovation",
+  "building": "Annex",
+  "room": "Room_201",
+  "checklist": [
+    {
+      "name": "photos",
+      "completed": false,
+      "count": 0,
+      "files": []
+    },
+    {
+      "name": "drawings",
+      "completed": true,
+      "count": 1,
+      "files": [
+        "room_201_blueprint.dwg"
+      ]
+    },
+    {
+      "name": "other",
+      "completed": true,
+      "count": 1,
+      "files": [
+        "punch_list.md"
+      ]
+    }
+  ]
+}

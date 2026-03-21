@@ -1,0 +1,32 @@
+{
+  "project": "Office_Tower",
+  "building": "Tower_B",
+  "room": "Server_Room",
+  "checklist": [
+    {
+      "name": "photos",
+      "completed": true,
+      "count": 1,
+      "files": [
+        "rack_setup.jpg"
+      ]
+    },
+    {
+      "name": "drawings",
+      "completed": true,
+      "count": 2,
+      "files": [
+        "network_plan.dwg",
+        "power_layout.dxf"
+      ]
+    },
+    {
+      "name": "other",
+      "completed": true,
+      "count": 1,
+      "files": [
+        "security_notes.md"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "project": "Office_Tower",
+  "building": "Tower_A",
+  "room": "Lobby",
+  "checklist": [
+    {
+      "name": "photos",
+      "completed": true,
+      "count": 2,
+      "files": [
+        "lobby_entrance.jpg",
+        "reception_desk.png"
+      ]
+    },
+    {
+      "name": "drawings",
+      "completed": true,
+      "count": 1,
+      "files": [
+        "lobby_layout.dwg"
+      ]
+    },
+    {
+      "name": "other",
+      "completed": false,
+      "count": 0,
+      "files": []
+    }
+  ]
+}

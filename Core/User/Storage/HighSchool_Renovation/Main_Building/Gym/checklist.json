@@ -1,0 +1,31 @@
+{
+  "project": "HighSchool_Renovation",
+  "building": "Main_Building",
+  "room": "Gym",
+  "checklist": [
+    {
+      "name": "photos",
+      "completed": true,
+      "count": 3,
+      "files": [
+        "bleachers.png",
+        "gym_floor.jpg",
+        "scoreboard.jpg"
+      ]
+    },
+    {
+      "name": "drawings",
+      "completed": false,
+      "count": 0,
+      "files": []
+    },
+    {
+      "name": "other",
+      "completed": true,
+      "count": 1,
+      "files": [
+        "inspection_report.md"
+      ]
+    }
+  ]
+}
