@@ -39,7 +39,7 @@ def get_category(ext: str) -> str:
     
 def list_projects() -> list[str]:
     """All Existing Projects"""
-    if not os.path.exits(BASE_DIR):
+    if not os.path.exists(BASE_DIR):
         return []
     return [d for d in os.listdir(BASE_DIR) if os.path.isdir(os.path.join(BASE_DIR, d))]
 
@@ -89,17 +89,11 @@ def save_file(source_path: str, projects: str, buildings: str, rooms: str, categ
     unique_filename = f"{uuid.uuid4()}{ext}"
     file_path = os.path.join(target_dir, unique_filename)
 
-    shutil
+    shutil.copy2(source_path, file_path)
 
-    try:
-        with open(file_path, "wb") as buffer:
-            shutil.copyfileobj(file.file, buffer)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to save file: {str(e)}")
-    
     return {
         "status": "success",
-        "original_filename": file.filename,
+        "original_filename": original_path,
         "saved_as": unique_filename,
-        "folder": folder_name,
+        "folder": target_dir,
     }

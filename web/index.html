@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Red Wire Detector - AR</title>
+<style>
+  :root { --accent: #e63946; --bg: #1d1d2b; --card: #2a2a3d; --text: #eee; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    overflow: hidden;
+    height: 100dvh;
+  }
+
+  #camera-wrap { position: relative; width: 100%; height: 100dvh; }
+  #video { width: 100%; height: 100%; object-fit: cover; }
+  #overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+
+  #hud {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.65) 0%, transparent 100%);
+  }
+
+  #hud .pill {
+    background: var(--card);
+    border-radius: 20px;
+    padding: 4px 14px;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  #hud .pill.warn { background: var(--accent); font-weight: 700; }
+  #hud .dot { width: 10px; height: 10px; border-radius: 50%; }
+  #hud .dot.green { background: #2ecc71; }
+  #hud .dot.red { background: var(--accent); animation: pulse 0.8s infinite alternate; }
+  @keyframes pulse { to { opacity: 0.4; } }
+
+  #checklist-panel {
+    position: absolute;
+    top: 52px;
+    right: 14px;
+    width: min(340px, 42vw);
+    max-height: calc(100dvh - 90px);
+    overflow: auto;
+    padding: 12px;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(10, 16, 30, 0.84);
+    backdrop-filter: blur(6px);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+  }
+
+  #checklist-panel h3 {
+    font-size: 14px;
+    letter-spacing: 0.2px;
+    margin-bottom: 8px;
+    color: #ffffff;
+  }
+
+  #checklist-progress {
+    font-size: 12px;
+    color: #b9c2d0;
+    margin-bottom: 10px;
+  }
+
+  #checklist-items {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .check-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 13px;
+    line-height: 1.35;
+    color: #e6edf3;
+  }
+
+  .check-item input[type="checkbox"] {
+    margin-top: 2px;
+    accent-color: #00ff66;
+  }
+
+  #next-room-btn {
+    width: 100%;
+    border: none;
+    border-radius: 10px;
+    padding: 10px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #09101f;
+    background: #00ff66;
+    cursor: pointer;
+  }
+
+  #next-room-btn:disabled {
+    background: #6f7a8b;
+    color: #d8dee9;
+    cursor: not-allowed;
+  }
+
+  #retake-btn {
+    width: 100%;
+    margin-top: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 10px;
+    padding: 10px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #e6edf3;
+    background: rgba(17, 26, 43, 0.85);
+    cursor: pointer;
+  }
+
+  #retake-btn.hidden {
+    display: none;
+  }
+
+  #capture-btn {
+    width: 100%;
+    margin-top: 8px;
+    border: none;
+    border-radius: 10px;
+    padding: 10px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #ffffff;
+    background: #1f6feb;
+    cursor: pointer;
+  }
+
+  @media (max-width: 860px) {
+    #checklist-panel {
+      width: calc(100vw - 20px);
+      right: 10px;
+      top: auto;
+      bottom: 10px;
+      max-height: 40dvh;
+    }
+  }
+</style>
+</head>
+<body>
+<div id="camera-wrap">
+  <video id="video" autoplay playsinline muted></video>
+  <canvas id="overlay"></canvas>
+
+  <div id="hud">
+    <div class="pill"><span class="dot green" id="status-dot"></span><span id="status-text">Starting...</span></div>
+    <div class="pill" id="red-pill">Red: 0%</div>
+    <div class="pill" id="bbox-pill">Tracked: 0</div>
+  </div>
+
+  <aside id="checklist-panel" aria-label="Inspector checklist">
+    <h3 id="checklist-title">Room Checklist</h3>
+    <div id="checklist-progress">Loading checklist...</div>
+    <ul id="checklist-items"></ul>
+    <button id="next-room-btn" disabled>Complete all items before next room</button>
+    <button id="retake-btn" class="hidden">Retake photos</button>
+    <button id="capture-btn">Capture screen</button>
+  </aside>
+</div>
+
+<script>
+const API = location.origin;
+
+const video = document.getElementById("video");
+const overlay = document.getElementById("overlay");
+const ctx = overlay.getContext("2d");
+const statusDot = document.getElementById("status-dot");
+const statusText = document.getElementById("status-text");
+const redPill = document.getElementById("red-pill");
+const bboxPill = document.getElementById("bbox-pill");
+const checklistTitle = document.getElementById("checklist-title");
+const checklistProgress = document.getElementById("checklist-progress");
+const checklistItems = document.getElementById("checklist-items");
+const nextRoomBtn = document.getElementById("next-room-btn");
+const retakeBtn = document.getElementById("retake-btn");
+const captureBtn = document.getElementById("capture-btn");
+
+let detecting = false;
+let tracks = [];
+let nextTrackId = 1;
+
+const FRAME_INTERVAL = 500;
+const TRACK_MAX_DIST = 90;
+const TRACK_MAX_MISSED = 5;
+const SMOOTH_ALPHA = 0.45;
+const storageTarget = { project: "CEC2026", building: "BuildingA", room: "Room1" };
+
+async function loadChecklist() {
+  const fallbackItems = [
+    "Check exposed wiring and insulation",
+    "Inspect electrical panel clearance",
+    "Verify GFCI outlets near water sources",
+    "Check smoke and CO detector placement",
+    "Inspect ceiling/wall moisture signs",
+  ];
+
+  try {
+    const response = await fetch(`${API}/checklist.json`, { cache: "no-store" });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+    const payload = await response.json();
+    const title = typeof payload?.title === "string" ? payload.title : "Room Checklist";
+    const items = Array.isArray(payload?.items)
+      ? payload.items.filter((v) => typeof v === "string" && v.trim())
+      : fallbackItems;
+
+    if (payload?.storage && typeof payload.storage === "object") {
+      storageTarget.project = String(payload.storage.project || storageTarget.project);
+      storageTarget.building = String(payload.storage.building || storageTarget.building);
+      storageTarget.room = String(payload.storage.room || storageTarget.room);
+    }
+
+    checklistTitle.textContent = title;
+    renderChecklist(items.length ? items : fallbackItems);
+  } catch (err) {
+    console.warn("checklist load failed, using fallback", err);
+    checklistTitle.textContent = "Room Checklist";
+    renderChecklist(fallbackItems);
+  }
+}
+
+function renderChecklist(items) {
+  checklistItems.innerHTML = "";
+
+  items.forEach((text, index) => {
+    const li = document.createElement("li");
+    li.className = "check-item";
+
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.id = `check-item-${index}`;
+    box.addEventListener("change", updateChecklistProgress);
+
+    const label = document.createElement("label");
+    label.setAttribute("for", box.id);
+    label.textContent = text;
+
+    li.appendChild(box);
+    li.appendChild(label);
+    checklistItems.appendChild(li);
+  });
+
+  updateChecklistProgress();
+}
+
+function updateChecklistProgress() {
+  const boxes = checklistItems.querySelectorAll('input[type="checkbox"]');
+  const total = boxes.length;
+  let done = 0;
+  boxes.forEach((box) => {
+    if (box.checked) done += 1;
+  });
+
+  checklistProgress.textContent = `${done}/${total} completed`;
+  const allDone = total > 0 && done === total;
+  nextRoomBtn.disabled = !allDone;
+  nextRoomBtn.textContent = allDone
+    ? "Move to next room"
+    : "Complete all items before next room";
+
+  if (allDone) {
+    retakeBtn.classList.remove("hidden");
+  } else {
+    retakeBtn.classList.add("hidden");
+  }
+}
+
+async function startCamera() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: false,
+    });
+    video.srcObject = stream;
+    await video.play();
+    resizeOverlay();
+    statusDot.className = "dot green";
+    statusText.textContent = "Camera ready";
+    requestAnimationFrame(loop);
+  } catch (err) {
+    statusDot.className = "dot red";
+    statusText.textContent = "Camera error";
+    console.error(err);
+  }
+}
+
+function resizeOverlay() {
+  overlay.width = video.videoWidth || video.clientWidth;
+  overlay.height = video.videoHeight || video.clientHeight;
+}
+window.addEventListener("resize", resizeOverlay);
+
+async function loop() {
+  if (!detecting && video.readyState >= 2) {
+    detecting = true;
+    try {
+      const blob = await grabFrame();
+      const result = await sendForDetection(blob);
+      tracks = updateTracks(result?.wire_shapes || []);
+      updateHUD(result, tracks);
+      drawAugmentedOverlay(tracks);
+    } catch (e) {
+      console.warn("detect error:", e);
+    }
+    detecting = false;
+  }
+  setTimeout(() => requestAnimationFrame(loop), FRAME_INTERVAL);
+}
+
+function grabFrame() {
+  return new Promise((resolve) => {
+    const c = document.createElement("canvas");
+    c.width = video.videoWidth || 640;
+    c.height = video.videoHeight || 480;
+    c.getContext("2d").drawImage(video, 0, 0, c.width, c.height);
+    c.toBlob(resolve, "image/jpeg", 0.8);
+  });
+}
+
+async function sendForDetection(blob) {
+  const fd = new FormData();
+  fd.append("image", blob, "frame.jpg");
+  const res = await fetch(`${API}/api/detect`, { method: "POST", body: fd });
+  if (!res.ok) throw new Error(res.statusText);
+  return res.json();
+}
+
+function updateHUD(result, trackedWires) {
+  const pct = result?.red_percent ?? 0;
+  redPill.textContent = `Red: ${pct}%`;
+  bboxPill.textContent = `Tracked: ${trackedWires.length}`;
+
+  if (pct > 1) {
+    redPill.classList.add("warn");
+    statusDot.className = "dot red";
+    statusText.textContent = "Exposed wire detected";
+  } else {
+    redPill.classList.remove("warn");
+    statusDot.className = "dot green";
+    statusText.textContent = "Scanning...";
+  }
+}
+
+function updateTracks(detectedShapes) {
+  const detections = detectedShapes.map((shape) => ({
+    x: shape.x,
+    y: shape.y,
+    w: shape.w,
+    h: shape.h,
+    contour: shape.contour || [],
+    matched: false,
+  }));
+
+  for (const t of tracks) t.missed += 1;
+
+  for (const t of tracks) {
+    let bestIndex = -1;
+    let bestDist = Number.POSITIVE_INFINITY;
+    const tcx = t.x + t.w / 2;
+    const tcy = t.y + t.h / 2;
+
+    for (let i = 0; i < detections.length; i += 1) {
+      if (detections[i].matched) continue;
+      const dcx = detections[i].x + detections[i].w / 2;
+      const dcy = detections[i].y + detections[i].h / 2;
+      const dist = Math.hypot(tcx - dcx, tcy - dcy);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestIndex = i;
+      }
+    }
+
+    if (bestIndex >= 0 && bestDist <= TRACK_MAX_DIST) {
+      const d = detections[bestIndex];
+      d.matched = true;
+      t.x = (1 - SMOOTH_ALPHA) * t.x + SMOOTH_ALPHA * d.x;
+      t.y = (1 - SMOOTH_ALPHA) * t.y + SMOOTH_ALPHA * d.y;
+      t.w = (1 - SMOOTH_ALPHA) * t.w + SMOOTH_ALPHA * d.w;
+      t.h = (1 - SMOOTH_ALPHA) * t.h + SMOOTH_ALPHA * d.h;
+      t.contour = d.contour;
+      t.missed = 0;
+    }
+  }
+
+  for (const d of detections) {
+    if (d.matched) continue;
+    tracks.push({
+      id: nextTrackId,
+      x: d.x,
+      y: d.y,
+      w: d.w,
+      h: d.h,
+      contour: d.contour,
+      missed: 0,
+    });
+    nextTrackId += 1;
+  }
+
+  tracks = tracks.filter((t) => t.missed <= TRACK_MAX_MISSED);
+  return tracks;
+}
+
+function drawRoundedRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+function drawContourPath(points, sx, sy) {
+  if (!points || points.length < 2) return;
+  ctx.beginPath();
+  ctx.moveTo(points[0][0] * sx, points[0][1] * sy);
+  for (let i = 1; i < points.length; i += 1) {
+    ctx.lineTo(points[i][0] * sx, points[i][1] * sy);
+  }
+  ctx.closePath();
+}
+
+function drawAugmentedOverlay(trackedWires) {
+  ctx.clearRect(0, 0, overlay.width, overlay.height);
+  if (!trackedWires.length) return;
+
+  const sx = overlay.width / (video.videoWidth || 1);
+  const sy = overlay.height / (video.videoHeight || 1);
+
+  for (const t of trackedWires) {
+    const x = t.x * sx;
+    const y = t.y * sy;
+    const w = t.w * sx;
+    const h = t.h * sy;
+
+    ctx.strokeStyle = "#00ff66";
+    ctx.lineWidth = 3;
+    if (t.contour && t.contour.length > 2) {
+      drawContourPath(t.contour, sx, sy);
+      ctx.stroke();
+    } else {
+      ctx.strokeRect(x, y, w, h);
+    }
+
+    const tag = "Exposed wire";
+    ctx.font = "700 13px system-ui";
+    const tagW = ctx.measureText(tag).width + 18;
+
+    ctx.fillStyle = "rgba(0, 0, 0, 0.72)";
+    drawRoundedRect(x + 4, y - 26, tagW, 20, 6);
+    ctx.fill();
+
+    ctx.fillStyle = "#00ff66";
+    ctx.fillText(tag, x + 12, y - 12);
+  }
+}
+
+captureBtn.addEventListener("click", async () => {
+  captureBtn.disabled = true;
+  captureBtn.textContent = "Saving...";
+
+  try {
+    const blob = await grabFrame();
+    const fd = new FormData();
+    fd.append("image", blob, "capture.jpg");
+    fd.append("project", storageTarget.project);
+    fd.append("building", storageTarget.building);
+    fd.append("room", storageTarget.room);
+
+    const res = await fetch(`${API}/api/capture`, { method: "POST", body: fd });
+    if (!res.ok) {
+      const msg = await res.text();
+      throw new Error(msg || "Capture failed");
+    }
+
+    captureBtn.textContent = "Captured and stored";
+  } catch (err) {
+    console.error(err);
+    captureBtn.textContent = "Capture failed";
+  } finally {
+    setTimeout(() => {
+      captureBtn.disabled = false;
+      captureBtn.textContent = "Capture screen";
+    }, 1400);
+  }
+});
+
+loadChecklist();
+startCamera();
+</script>
+</body>
+</html>
