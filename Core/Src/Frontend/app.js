@@ -8,7 +8,11 @@ const state = {
   tutorialStepIndex: 0,
   tutorialPhase: "photo",
   tutorialTranscript: "",
-  tutorialResults: []
+  tutorialResults: [],
+  tutorialPhotos: {},
+  tutorialSessionId: "",
+  tutorialSubmitted: false,
+  tutorialSaveError: ""
 };
 
 const screens = {
@@ -70,6 +74,8 @@ const el = {
   tutorialScoreCard: document.getElementById("tutorial-score-card"),
   tutorialScoreSummary: document.getElementById("tutorial-score-summary"),
   tutorialScoreList: document.getElementById("tutorial-score-list"),
+  tutorialSaveStatus: document.getElementById("tutorial-save-status"),
+  tutorialSaveError: document.getElementById("tutorial-save-error"),
   btnTutorialRestart: document.getElementById("btn-tutorial-restart")
 };
 
@@ -78,6 +84,7 @@ const tutorialSteps = [
     blueprint: "Electrical room - North wall",
     photoPrompt: "Take a photo of smoke alarm placement in this area.",
     questionPrompt: "Explain the smoke alarm placement rule for this room.",
+    ruleText: "Smoke alarms must be installed in every dwelling unit and on each storey, including basements.",
     answerGroups: [
       ["smoke alarm", "smoke detector"],
       ["dwelling unit", "each unit", "every dwelling"],
@@ -89,6 +96,7 @@ const tutorialSteps = [
     blueprint: "Garage access corridor",
     photoPrompt: "Take a photo showing potential exposed live parts.",
     questionPrompt: "State the regulation for exposed live electrical parts.",
+    ruleText: "Exposed live electrical parts must be protected against accidental contact by enclosure, guarding, or inaccessible placement.",
     answerGroups: [
       ["exposed", "bare", "live part", "energized"],
       ["accidental contact", "protect", "guard"],
@@ -100,6 +108,7 @@ const tutorialSteps = [
     blueprint: "Mechanical area near heating unit",
     photoPrompt: "Take a photo of the carbon monoxide alarm location.",
     questionPrompt: "Explain when a carbon monoxide alarm is required.",
+    ruleText: "A carbon monoxide alarm is required where a dwelling has a fuel-burning appliance or direct access to an indoor garage.",
     answerGroups: [
       ["carbon monoxide", "co alarm", "co detector"],
       ["heating appliance", "heater", "furnace"],
@@ -304,20 +313,136 @@ function setTutorialResultsMode(enabled) {
   el.tutorialHud.classList.toggle("show-results", enabled);
 }
 
+function setTutorialSaveError(message) {
+  state.tutorialSaveError = message || "";
+  if (!el.tutorialSaveError) {
+    return;
+  }
+
+  if (state.tutorialSaveError) {
+    el.tutorialSaveError.hidden = false;
+    el.tutorialSaveError.textContent = state.tutorialSaveError;
+  } else {
+    el.tutorialSaveError.hidden = true;
+    el.tutorialSaveError.textContent = "";
+  }
+}
+
 function renderTutorialResults() {
   const total = tutorialSteps.length;
   const correct = state.tutorialResults.filter((result) => result.isCorrect).length;
   const percent = total ? Math.round((correct / total) * 100) : 0;
 
   el.tutorialScoreSummary.textContent = `Score: ${correct}/${total} (${percent}%)`;
+  el.tutorialSaveStatus.textContent = state.tutorialSubmitted
+    ? "Saved to backend project: tutorial"
+    : "Saving to backend project: tutorial...";
   el.tutorialScoreList.innerHTML = "";
 
   state.tutorialResults.forEach((result, index) => {
     const item = document.createElement("li");
     item.classList.add("tutorial-score-item", result.isCorrect ? "is-correct" : "is-wrong");
-    item.textContent = `Step ${index + 1}: ${result.isCorrect ? "Correct" : "Wrong"}`;
+
+    const status = document.createElement("div");
+    status.textContent = `Step ${index + 1}: ${result.isCorrect ? "Correct" : "Wrong"} (${result.matchedGroups}/${result.totalGroups})`;
+    item.appendChild(status);
+
+    const rule = document.createElement("div");
+    rule.classList.add("tutorial-score-rule");
+    rule.textContent = `Rule: ${tutorialSteps[index].ruleText}`;
+    item.appendChild(rule);
+
     el.tutorialScoreList.appendChild(item);
   });
+}
+
+function buildTutorialSessionId() {
+  const stamp = new Date().toISOString().replace(/[.:]/g, "-");
+  return `tutorial-${stamp}`;
+}
+
+async function captureTutorialPhoto(stepIndex) {
+  if (!el.cameraBg) {
+    throw new Error("Camera feed unavailable");
+  }
+
+  const canvas = document.createElement("canvas");
+  const width = el.cameraBg.videoWidth || 1280;
+  const height = el.cameraBg.videoHeight || 720;
+  canvas.width = width;
+  canvas.height = height;
+
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    throw new Error("Unable to read camera frame");
+  }
+  ctx.drawImage(el.cameraBg, 0, 0, width, height);
+
+  const blob = await new Promise((resolve, reject) => {
+    canvas.toBlob((resultBlob) => {
+      if (!resultBlob) {
+        reject(new Error("Failed to encode camera frame"));
+        return;
+      }
+      resolve(resultBlob);
+    }, "image/jpeg", 0.92);
+  });
+
+  const formData = new FormData();
+  formData.append("image", blob, `step-${stepIndex + 1}.jpg`);
+  formData.append("project", "tutorial");
+  formData.append("building", "tutorial");
+  formData.append("room", `step-${stepIndex + 1}`);
+
+  const response = await fetch(`${API_BASE}/api/capture`, {
+    method: "POST",
+    body: formData
+  });
+
+  if (!response.ok) {
+    const text = await response.text();
+    throw new Error(text || `Capture save failed (${response.status})`);
+  }
+
+  return response.json();
+}
+
+async function submitTutorialResults() {
+  if (state.tutorialSubmitted || !state.tutorialResults.length) {
+    return;
+  }
+
+  const payload = {
+    session_id: state.tutorialSessionId,
+    project: "tutorial",
+    building: "tutorial",
+    room: "answers",
+    steps: state.tutorialResults.map((result, index) => ({
+      step_index: index + 1,
+      question: tutorialSteps[index].questionPrompt,
+      rule: tutorialSteps[index].ruleText,
+      answer: result.answerText,
+      is_correct: result.isCorrect,
+      matched_groups: result.matchedGroups,
+      required_groups: result.required,
+      total_groups: result.totalGroups,
+      photo_saved_as: result.photoSavedAs,
+      photo_path: result.photoPath
+    }))
+  };
+
+  try {
+    await request("/api/tutorial/submit", {
+      method: "POST",
+      body: JSON.stringify(payload)
+    });
+    state.tutorialSubmitted = true;
+    setTutorialSaveError("");
+    el.tutorialSaveStatus.textContent = "Saved to backend project: tutorial";
+  } catch (error) {
+    el.tutorialSaveStatus.textContent = `Save failed: ${error.message}`;
+    setTutorialSaveError(`Save error: ${error.message}`);
+  }
 }
 
 function renderTutorialStep() {
@@ -326,6 +451,7 @@ function renderTutorialStep() {
     stopDictation();
     renderTutorialResults();
     setTutorialResultsMode(true);
+    void submitTutorialResults();
     return;
   }
 
@@ -349,11 +475,16 @@ function startTutorialFlow() {
   state.tutorialPhase = "photo";
   state.tutorialTranscript = "";
   state.tutorialResults = [];
+  state.tutorialPhotos = {};
+  state.tutorialSubmitted = false;
+  state.tutorialSessionId = buildTutorialSessionId();
+  el.tutorialSaveStatus.textContent = "Waiting to save results...";
+  setTutorialSaveError("");
   setTutorialResultsMode(false);
   renderTutorialStep();
 }
 
-function onTutorialPhotoCaptured() {
+async function onTutorialPhotoCaptured() {
   if (state.tutorialStepIndex >= tutorialSteps.length) {
     startTutorialFlow();
     return;
@@ -367,14 +498,39 @@ function onTutorialPhotoCaptured() {
   if (state.tutorialPhase === "question") {
     stopDictation();
 
-    const result = scoreTutorialAnswer(step, state.tutorialTranscript);
-    state.tutorialResults.push(result);
+    const answerText = state.tutorialTranscript.trim();
+    const result = scoreTutorialAnswer(step, answerText);
+    const photo = state.tutorialPhotos[state.tutorialStepIndex] || {};
+
+    state.tutorialResults.push({
+      ...result,
+      answerText,
+      photoSavedAs: photo.savedAs || null,
+      photoPath: photo.path || null
+    });
 
     state.tutorialStepIndex += 1;
     state.tutorialPhase = "photo";
     state.tutorialTranscript = "";
     renderTutorialStep();
     return;
+  }
+
+  el.btnTutorialPhotoDone.disabled = true;
+  el.btnTutorialPhotoDone.textContent = "Saving photo...";
+  try {
+    const capture = await captureTutorialPhoto(state.tutorialStepIndex);
+    state.tutorialPhotos[state.tutorialStepIndex] = {
+      savedAs: capture?.storage?.saved_as || null,
+      path: capture?.storage?.path || null
+    };
+    el.tutorialDictation.textContent = "Photo saved. Now answer the question.";
+  } catch (error) {
+    el.tutorialDictation.textContent = "Photo was not saved. You can still answer the question.";
+    setTutorialSaveError(`Photo save error on step ${state.tutorialStepIndex + 1}: ${error.message}`);
+    state.tutorialPhotos[state.tutorialStepIndex] = { savedAs: null, path: null };
+  } finally {
+    el.btnTutorialPhotoDone.disabled = false;
   }
 
   state.tutorialPhase = "question";
