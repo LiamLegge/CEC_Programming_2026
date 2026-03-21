@@ -174,6 +174,10 @@ class TutorialSubmitPayload(BaseModel):
     steps: list[TutorialStepPayload]
 
 
+class ProjectCreatePayload(BaseModel):
+    name: str
+
+
 def _safe_token(value: str, fallback: str = "ITEM") -> str:
     token = "".join(ch if ch.isalnum() else "_" for ch in (value or "")).strip("_")
     token = "_".join(part for part in token.split("_") if part)
@@ -185,6 +189,79 @@ def _safe_token(value: str, fallback: str = "ITEM") -> str:
 def _stamped_filename(label: str, ext: str) -> str:
     stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
     return f"{_safe_token(label)}_{stamp}{ext}"
+
+
+def _storage_root() -> Path:
+    return Path(BASE_DIR).resolve()
+
+
+def _project_path(project: str) -> Path:
+    root = _storage_root()
+    path = (root / project).resolve()
+    if not str(path).startswith(str(root)):
+        raise HTTPException(status_code=400, detail="Invalid project path")
+    return path
+
+
+def _project_buildings(project: str) -> list[str]:
+    path = _project_path(project)
+    if not path.exists() or not path.is_dir():
+        return []
+    return sorted([p.name for p in path.iterdir() if p.is_dir()])
+
+
+def _project_rooms(project: str) -> list[str]:
+    rooms: set[str] = set()
+    for building in _project_buildings(project):
+        building_path = (_project_path(project) / building).resolve()
+        if not str(building_path).startswith(str(_project_path(project))):
+            continue
+        for room_dir in building_path.iterdir() if building_path.exists() else []:
+            if room_dir.is_dir():
+                rooms.add(room_dir.name)
+    return sorted(rooms)
+
+
+def _list_project_files(project: str, room: str) -> list[str]:
+    files: set[str] = set()
+    for building in _project_buildings(project):
+        room_path = (_project_path(project) / building / room).resolve()
+        if not str(room_path).startswith(str(_project_path(project))):
+            continue
+        if not room_path.exists() or not room_path.is_dir():
+            continue
+
+        for category_dir in room_path.iterdir():
+            if not category_dir.is_dir():
+                continue
+            for file_path in category_dir.iterdir():
+                if file_path.is_file():
+                    files.add(file_path.name)
+
+    return sorted(files)
+
+
+def _find_project_file(project: str, room: str, filename: str) -> Path | None:
+    safe_name = Path(filename).name
+    project_root = _project_path(project)
+
+    for building in _project_buildings(project):
+        room_path = (project_root / building / room).resolve()
+        if not str(room_path).startswith(str(project_root)):
+            continue
+        if not room_path.exists() or not room_path.is_dir():
+            continue
+
+        for category_dir in room_path.iterdir():
+            if not category_dir.is_dir():
+                continue
+            candidate = (category_dir / safe_name).resolve()
+            if not str(candidate).startswith(str(project_root)):
+                continue
+            if candidate.exists() and candidate.is_file():
+                return candidate
+
+    return None
 
 
 # ── Red-wire detection via HSV colour filtering ────────────────────────────
@@ -282,6 +359,60 @@ def health():
 @app.get("/api/health")
 def api_health():
     return {"ok": True}
+
+
+@app.get("/api/projects")
+def api_list_projects():
+    root = _storage_root()
+    if not root.exists() or not root.is_dir():
+        return {"projects": []}
+
+    projects = sorted([p.name for p in root.iterdir() if p.is_dir()])
+    return {"projects": projects}
+
+
+@app.post("/api/projects")
+def api_create_project(payload: ProjectCreatePayload):
+    name = payload.name.strip()
+    if not name:
+        raise HTTPException(status_code=400, detail="Project name is required")
+
+    safe_name = "".join(ch if ch.isalnum() or ch in {"-", "_"} else "_" for ch in name).strip("_")
+    if not safe_name:
+        raise HTTPException(status_code=400, detail="Project name is invalid")
+
+    path = _project_path(safe_name)
+    path.mkdir(parents=True, exist_ok=True)
+    return {"ok": True, "name": safe_name, "path": str(path)}
+
+
+@app.get("/api/projects/{project}/buildings")
+def api_list_buildings(project: str):
+    return {"buildings": _project_buildings(project)}
+
+
+@app.get("/api/projects/{project}/rooms")
+def api_list_rooms(project: str):
+    return {"rooms": _project_rooms(project)}
+
+
+@app.get("/api/files")
+def api_list_files(project: str, room: str):
+    if not project or not room:
+        raise HTTPException(status_code=400, detail="project and room are required")
+    return {"files": _list_project_files(project, room)}
+
+
+@app.get("/api/files/open")
+def api_open_file(project: str, room: str, filename: str):
+    if not project or not room or not filename:
+        raise HTTPException(status_code=400, detail="project, room, and filename are required")
+
+    target = _find_project_file(project, room, filename)
+    if target is None:
+        raise HTTPException(status_code=404, detail="File not found")
+
+    return FileResponse(path=str(target), filename=target.name)
 
 
 @app.post("/api/detect")

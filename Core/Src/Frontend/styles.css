@@ -386,6 +386,10 @@ button.ghost {
 .list li {
   margin: 5px 0;
   font-size: 0.86rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .success {

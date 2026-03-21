@@ -753,7 +753,19 @@ function bindEvents() {
 
       files.forEach((name) => {
         const item = document.createElement("li");
-        item.textContent = name;
+        const label = document.createElement("span");
+        label.textContent = name;
+
+        const openBtn = document.createElement("button");
+        openBtn.className = "ghost";
+        openBtn.textContent = "Open";
+        openBtn.addEventListener("click", () => {
+          const url = `${API_BASE}/api/files/open?project=${encodeURIComponent(project)}&room=${encodeURIComponent(room)}&filename=${encodeURIComponent(name)}`;
+          window.open(url, "_blank", "noopener,noreferrer");
+        });
+
+        item.appendChild(label);
+        item.appendChild(openBtn);
         el.filesList.appendChild(item);
       });
     } catch (error) {
