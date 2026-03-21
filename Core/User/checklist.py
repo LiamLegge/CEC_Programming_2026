@@ -50,6 +50,7 @@ ROOM_TYPE_CHECKLISTS: dict[str, list[str]] = {
         "Verify dedicated appliance circuits are labeled",
         "Check under-cabinet/lighting wiring protection",
         "Inspect signs of moisture around outlets and switches",
+        "Verify range hood properly wired and vented"
     ],
     "bathroom": [
         "Test GFCI outlet operation and reset",
@@ -91,7 +92,7 @@ ROOM_TYPE_CHECKLISTS: dict[str, list[str]] = {
         "Verify exterior receptacle covers are weather-resistant",
         "Check exterior lighting fixture seals and mounting",
         "Inspect visible conduit for corrosion or damage",
-        "Confirm bonding/grounding components are intact",
+        "Verify Meter operation and panel condition",
     ],
     "generic": [
         "Inspect visible wiring and insulation condition",
@@ -99,6 +100,7 @@ ROOM_TYPE_CHECKLISTS: dict[str, list[str]] = {
         "Verify outlet/switch plate condition",
         "Inspect ceiling/wall signs of moisture intrusion",
         "Confirm detector and alarm device coverage",
+        "Verify supply and return air clear and unobstructed",
     ],
 }
 
