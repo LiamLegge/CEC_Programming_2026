@@ -288,7 +288,7 @@
 </div>
 
 <script>
-const API = location.origin;
+const API = "http://127.0.0.1:8000";
 
 const video = document.getElementById("video");
 const overlay = document.getElementById("overlay");
@@ -316,7 +316,12 @@ const FRAME_INTERVAL = 500;
 const TRACK_MAX_DIST = 90;
 const TRACK_MAX_MISSED = 5;
 const SMOOTH_ALPHA = 0.45;
-const storageTarget = { project: "SingleFamily_Home", building: "Main_House", room: "Exterior" };
+const launchParams = new URLSearchParams(window.location.search);
+const storageTarget = {
+  project: launchParams.get("project") || "SingleFamily_Home",
+  building: launchParams.get("building") || "Main_House",
+  room: launchParams.get("room") || "Exterior"
+};
 let selectedRetakeFilename = null;
 let roomSequence = [];
 let currentRoomIndex = -1;
@@ -331,7 +336,7 @@ function syncCurrentRoomIndex() {
 
 async function loadRoomSequence() {
   try {
-    const res = await fetch(`${API}/api/checklist/sequence?project=${encodeURIComponent("SingleFamily_Home")}`, { cache: "no-store" });
+    const res = await fetch(`${API}/api/checklist/sequence?project=${encodeURIComponent(storageTarget.project)}`, { cache: "no-store" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
     const payload = await res.json();

@@ -5,8 +5,10 @@ $frontendDir = Join-Path $repoRoot "Core/Src/Frontend"
 $frontendUrl = "http://127.0.0.1:5500/index.html"
 
 $pythonCandidates = @(
+    "C:/Users/Megan/AppData/Local/Microsoft/WindowsApps/python3.13.exe",
     "C:/Users/rmleb/AppData/Local/Python/bin/python.exe",
     "C:/msys64/ucrt64/bin/python.exe",
+    "python3",
     "python"
 )
 
