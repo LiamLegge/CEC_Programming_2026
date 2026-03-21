@@ -7,7 +7,8 @@ const state = {
   rooms: [],
   tutorialStepIndex: 0,
   tutorialPhase: "photo",
-  tutorialTranscript: ""
+  tutorialTranscript: "",
+  tutorialResults: []
 };
 
 const screens = {
@@ -64,24 +65,47 @@ const el = {
   btnTutorialPhotoDone: document.getElementById("btn-tutorial-photo-done"),
   tutorialPrompt: document.getElementById("tutorial-prompt"),
   tutorialDictation: document.getElementById("tutorial-dictation"),
-  tutorialBlueprint: document.getElementById("tutorial-blueprint")
+  tutorialBlueprint: document.getElementById("tutorial-blueprint"),
+  tutorialHud: document.querySelector(".tutorial-hud"),
+  tutorialScoreCard: document.getElementById("tutorial-score-card"),
+  tutorialScoreSummary: document.getElementById("tutorial-score-summary"),
+  tutorialScoreList: document.getElementById("tutorial-score-list"),
+  btnTutorialRestart: document.getElementById("btn-tutorial-restart")
 };
 
 const tutorialSteps = [
   {
     blueprint: "Electrical room - North wall",
     photoPrompt: "Take a photo of smoke alarm placement in this area.",
-    questionPrompt: "Explain the smoke alarm placement rule for this room."
+    questionPrompt: "Explain the smoke alarm placement rule for this room.",
+    answerGroups: [
+      ["smoke alarm", "smoke detector"],
+      ["dwelling unit", "each unit", "every dwelling"],
+      ["storey", "floor", "level"]
+    ],
+    requiredGroups: 2
   },
   {
     blueprint: "Garage access corridor",
     photoPrompt: "Take a photo showing potential exposed live parts.",
-    questionPrompt: "State the regulation for exposed live electrical parts."
+    questionPrompt: "State the regulation for exposed live electrical parts.",
+    answerGroups: [
+      ["exposed", "bare", "live part", "energized"],
+      ["accidental contact", "protect", "guard"],
+      ["inaccessible", "enclosed", "compartment"]
+    ],
+    requiredGroups: 2
   },
   {
     blueprint: "Mechanical area near heating unit",
     photoPrompt: "Take a photo of the carbon monoxide alarm location.",
-    questionPrompt: "Explain when a carbon monoxide alarm is required."
+    questionPrompt: "Explain when a carbon monoxide alarm is required.",
+    answerGroups: [
+      ["carbon monoxide", "co alarm", "co detector"],
+      ["heating appliance", "heater", "furnace"],
+      ["garage", "direct access", "indoor parking"]
+    ],
+    requiredGroups: 2
   }
 ];
 
@@ -139,6 +163,11 @@ function showScreen(key) {
   const contentPanel = document.querySelector(".content-panel");
   if (contentPanel) {
     contentPanel.classList.toggle("tutorial-mode", key === "tutorial-program");
+  }
+
+  const layout = document.querySelector(".layout");
+  if (layout) {
+    layout.classList.toggle("tutorial-layout", key === "tutorial-program");
   }
 
   document.querySelectorAll(".screen").forEach((screen) => {
@@ -241,23 +270,73 @@ function stopDictation() {
   }
 }
 
+function normalizeForMatch(text) {
+  return (text || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function scoreTutorialAnswer(step, answerText) {
+  const answerNorm = normalizeForMatch(answerText);
+  const groups = step.answerGroups || [];
+  const matchedGroups = groups.filter((group) =>
+    group.some((phrase) => answerNorm.includes(normalizeForMatch(phrase)))
+  ).length;
+
+  const required = step.requiredGroups || groups.length;
+  const isCorrect = answerNorm.length > 0 && matchedGroups >= required;
+
+  return {
+    isCorrect,
+    matchedGroups,
+    required,
+    totalGroups: groups.length
+  };
+}
+
+function setTutorialResultsMode(enabled) {
+  if (!el.tutorialHud) {
+    return;
+  }
+
+  el.tutorialHud.classList.toggle("show-results", enabled);
+}
+
+function renderTutorialResults() {
+  const total = tutorialSteps.length;
+  const correct = state.tutorialResults.filter((result) => result.isCorrect).length;
+  const percent = total ? Math.round((correct / total) * 100) : 0;
+
+  el.tutorialScoreSummary.textContent = `Score: ${correct}/${total} (${percent}%)`;
+  el.tutorialScoreList.innerHTML = "";
+
+  state.tutorialResults.forEach((result, index) => {
+    const item = document.createElement("li");
+    item.classList.add("tutorial-score-item", result.isCorrect ? "is-correct" : "is-wrong");
+    item.textContent = `Step ${index + 1}: ${result.isCorrect ? "Correct" : "Wrong"}`;
+    el.tutorialScoreList.appendChild(item);
+  });
+}
+
 function renderTutorialStep() {
   const step = tutorialSteps[state.tutorialStepIndex];
   if (!step) {
-    el.tutorialPrompt.textContent = "Tutorial complete.";
-    el.tutorialDictation.textContent = state.tutorialTranscript || "No dictation captured.";
-    el.tutorialBlueprint.textContent = "All tutorial checks complete";
-    el.btnTutorialPhotoDone.textContent = "Restart tutorial";
     stopDictation();
+    renderTutorialResults();
+    setTutorialResultsMode(true);
     return;
   }
+
+  setTutorialResultsMode(false);
 
   el.tutorialBlueprint.textContent = step.blueprint;
 
   if (state.tutorialPhase === "photo") {
     el.tutorialPrompt.textContent = `Step ${state.tutorialStepIndex + 1}: ${step.photoPrompt}`;
     el.tutorialDictation.textContent = "Waiting for question prompt...";
-    el.btnTutorialPhotoDone.textContent = "Photo captured";
+    el.btnTutorialPhotoDone.textContent = "Capture photo";
     return;
   }
 
@@ -269,6 +348,8 @@ function startTutorialFlow() {
   state.tutorialStepIndex = 0;
   state.tutorialPhase = "photo";
   state.tutorialTranscript = "";
+  state.tutorialResults = [];
+  setTutorialResultsMode(false);
   renderTutorialStep();
 }
 
@@ -285,13 +366,19 @@ function onTutorialPhotoCaptured() {
 
   if (state.tutorialPhase === "question") {
     stopDictation();
+
+    const result = scoreTutorialAnswer(step, state.tutorialTranscript);
+    state.tutorialResults.push(result);
+
     state.tutorialStepIndex += 1;
     state.tutorialPhase = "photo";
+    state.tutorialTranscript = "";
     renderTutorialStep();
     return;
   }
 
   state.tutorialPhase = "question";
+  state.tutorialTranscript = "";
   renderTutorialStep();
   startDictation();
 }
@@ -521,6 +608,10 @@ function bindEvents() {
   });
 
   el.btnTutorialPhotoDone.addEventListener("click", onTutorialPhotoCaptured);
+
+  if (el.btnTutorialRestart) {
+    el.btnTutorialRestart.addEventListener("click", startTutorialFlow);
+  }
 }
 
 async function init() {

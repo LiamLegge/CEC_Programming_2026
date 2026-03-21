@@ -110,11 +110,18 @@
             <p id="tutorial-prompt" class="hud-text">Press Tutorial to begin.</p>
           </section>
 
-          <button id="btn-tutorial-photo-done" class="primary photo-floating-btn">Photo captured</button>
+          <button id="btn-tutorial-photo-done" class="primary photo-floating-btn">Capture photo</button>
 
           <section class="hud-card dictation-card">
             <p class="hud-label">Dictation</p>
             <p id="tutorial-dictation" class="hud-text">Waiting for question prompt...</p>
+          </section>
+
+          <section id="tutorial-score-card" class="hud-card tutorial-score-card" aria-live="polite">
+            <p class="hud-label">Score</p>
+            <p id="tutorial-score-summary" class="hud-text">Complete the tutorial to see your score.</p>
+            <ul id="tutorial-score-list" class="tutorial-score-list"></ul>
+            <button id="btn-tutorial-restart" class="ghost">Restart tutorial</button>
           </section>
         </div>
       </article>
