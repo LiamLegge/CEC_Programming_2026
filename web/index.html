@@ -260,7 +260,6 @@
 
   <div id="hud">
     <div class="pill"><span class="dot green" id="status-dot"></span><span id="status-text">Starting...</span></div>
-    <div class="pill" id="red-pill">Red: 0%</div>
     <div class="pill" id="bbox-pill">Tracked: 0</div>
   </div>
 
@@ -296,7 +295,6 @@ const overlay = document.getElementById("overlay");
 const ctx = overlay.getContext("2d");
 const statusDot = document.getElementById("status-dot");
 const statusText = document.getElementById("status-text");
-const redPill = document.getElementById("red-pill");
 const bboxPill = document.getElementById("bbox-pill");
 const checklistTitle = document.getElementById("checklist-title");
 const checklistProgress = document.getElementById("checklist-progress");
@@ -470,15 +468,12 @@ async function sendForDetection(blob) {
 
 function updateHUD(result, trackedWires) {
   const pct = result?.red_percent ?? 0;
-  redPill.textContent = `Red: ${pct}%`;
   bboxPill.textContent = `Tracked: ${trackedWires.length}`;
 
   if (pct > 1) {
-    redPill.classList.add("warn");
     statusDot.className = "dot red";
     statusText.textContent = "Exposed wire detected";
   } else {
-    redPill.classList.remove("warn");
     statusDot.className = "dot green";
     statusText.textContent = "Scanning...";
   }
