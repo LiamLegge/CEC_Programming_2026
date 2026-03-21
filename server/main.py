@@ -2,7 +2,6 @@ import base64
 import json
 import os
 import tempfile
-import uuid
 from datetime import datetime
 from pathlib import Path
 
@@ -175,6 +174,19 @@ class TutorialSubmitPayload(BaseModel):
     steps: list[TutorialStepPayload]
 
 
+def _safe_token(value: str, fallback: str = "ITEM") -> str:
+    token = "".join(ch if ch.isalnum() else "_" for ch in (value or "")).strip("_")
+    token = "_".join(part for part in token.split("_") if part)
+    if not token:
+        token = fallback
+    return token.upper()
+
+
+def _stamped_filename(label: str, ext: str) -> str:
+    stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+    return f"{_safe_token(label)}_{stamp}{ext}"
+
+
 # ── Red-wire detection via HSV colour filtering ────────────────────────────
 
 def detect_red(image_bytes: bytes, min_area: int = 300) -> dict:
@@ -292,6 +304,7 @@ async def capture_screen(
     project: str = Form("CEC2026"),
     building: str = Form("BuildingA"),
     room: str = Form("Room1"),
+    photo_label: str = Form("PICTURE"),
 ):
     """Capture current frame and store it via Core/User/files.py storage structure."""
     ext = Path(image.filename or "capture.jpg").suffix.lower()
@@ -302,68 +315,44 @@ async def capture_screen(
     if not data:
         raise HTTPException(status_code=400, detail="Empty image")
 
-    result = None
-    storage_mode = "fallback"
-    fallback_reason = None
+    try:
+        photo_dir = _safe_storage_dir(project, building, room, "photos")
+        saved_as = _stamped_filename(photo_label, ext)
+        target_path = (photo_dir / saved_as).resolve()
+        counter = 1
+        while target_path.exists():
+            base = saved_as[: -len(ext)]
+            candidate = f"{base}_{counter}{ext}"
+            target_path = (photo_dir / candidate).resolve()
+            counter += 1
 
-    if save_file is not None:
-        temp_path: str | None = None
-        try:
-            with tempfile.NamedTemporaryFile(delete=False, suffix=ext) as temp:
-                temp.write(data)
-                temp_path = temp.name
+        if not str(target_path).startswith(str(photo_dir)):
+            raise HTTPException(status_code=400, detail="Invalid filename")
 
-            result = save_file(
-                source_path=temp_path,
-                project=project,
-                building=building,
-                room=room,
-                category_override="photos",
-            )
-            storage_mode = "core-user-files"
-        except Exception as exc:
-            fallback_reason = str(exc)
-        finally:
-            if temp_path:
-                try:
-                    Path(temp_path).unlink(missing_ok=True)
-                except Exception:
-                    pass
+        target_path.write_bytes(data)
 
-    if result is None:
-        try:
-            photo_dir = _safe_storage_dir(project, building, room, "photos")
-            saved_as = f"{uuid.uuid4()}{ext}"
-            target_path = (photo_dir / saved_as).resolve()
-            if not str(target_path).startswith(str(photo_dir)):
-                raise HTTPException(status_code=400, detail="Invalid filename")
-            target_path.write_bytes(data)
-
-            result = {
-                "status": "success",
-                "original_filename": image.filename or f"capture{ext}",
-                "saved_as": saved_as,
-                "project": project,
-                "building": building,
-                "room": room,
-                "category": "photos",
-                "path": str(target_path),
-            }
-        except HTTPException:
-            raise
-        except Exception as exc:
-            detail = f"Failed to store capture: {exc}"
-            if fallback_reason:
-                detail = f"{detail}; initial storage error: {fallback_reason}"
-            raise HTTPException(status_code=500, detail=detail)
+        result = {
+            "status": "success",
+            "original_filename": image.filename or f"capture{ext}",
+            "saved_as": target_path.name,
+            "project": project,
+            "building": building,
+            "room": room,
+            "category": "photos",
+            "path": str(target_path),
+        }
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Failed to store capture: {exc}")
 
     return {
         "ok": True,
         "project": project,
         "building": building,
         "room": room,
-        "storage_mode": storage_mode,
-        "fallback_reason": fallback_reason,
+        "storage_mode": "direct-stamped",
+        "fallback_reason": None,
         "storage": result,
     }
 
@@ -439,10 +428,6 @@ def submit_tutorial_answers(payload: TutorialSubmitPayload):
     if not safe_session:
         safe_session = datetime.utcnow().strftime("tutorial-%Y%m%d-%H%M%S")
 
-    target_path = (target_dir / f"{safe_session}.json").resolve()
-    if not str(target_path).startswith(str(target_dir)):
-        raise HTTPException(status_code=400, detail="Invalid filename")
-
     doc = {
         "session_id": payload.session_id,
         "project": payload.project,
@@ -452,8 +437,48 @@ def submit_tutorial_answers(payload: TutorialSubmitPayload):
         "steps": [step.model_dump() for step in payload.steps],
     }
 
+    total_steps = len(payload.steps)
+    correct_steps = sum(1 for step in payload.steps if step.is_correct)
+    percent = round((correct_steps / total_steps) * 100, 2) if total_steps else 0.0
+
+    score_doc = {
+        "session_id": payload.session_id,
+        "score": correct_steps,
+        "total": total_steps,
+        "percent": percent,
+        "saved_at": doc["saved_at"],
+        "steps": [
+            {
+                "step_index": step.step_index,
+                "is_correct": step.is_correct,
+                "matched_groups": step.matched_groups,
+                "required_groups": step.required_groups,
+                "total_groups": step.total_groups,
+            }
+            for step in payload.steps
+        ],
+    }
+
+    dictation_lines = []
+    for step in payload.steps:
+        dictation_lines.append(f"Step {step.step_index}")
+        dictation_lines.append(f"Question: {step.question}")
+        dictation_lines.append(f"Rule: {step.rule}")
+        dictation_lines.append(f"Answer: {step.answer}")
+        dictation_lines.append("")
+
     try:
-        target_path.write_text(json.dumps(doc, indent=2), encoding="utf-8")
+        session_path = (target_dir / "session.json").resolve()
+        score_path = (target_dir / "score.json").resolve()
+        dictation_path = (target_dir / "dictation.txt").resolve()
+
+        for path in (session_path, score_path, dictation_path):
+            if not str(path).startswith(str(target_dir)):
+                raise HTTPException(status_code=400, detail="Invalid filename")
+
+        session_path.write_text(json.dumps(doc, indent=2), encoding="utf-8")
+        score_path.write_text(json.dumps(score_doc, indent=2), encoding="utf-8")
+        dictation_path.write_text("\n".join(dictation_lines), encoding="utf-8")
     except OSError as exc:
         raise HTTPException(status_code=500, detail=f"Failed to save tutorial answers: {exc}")
 
@@ -462,8 +487,12 @@ def submit_tutorial_answers(payload: TutorialSubmitPayload):
         "project": payload.project,
         "building": payload.building,
         "room": payload.room,
-        "saved_as": target_path.name,
-        "path": str(target_path),
+        "score": {"correct": correct_steps, "total": total_steps, "percent": percent},
+        "saved": {
+            "session": str(session_path),
+            "score": str(score_path),
+            "dictation": str(dictation_path),
+        },
     }
 
 

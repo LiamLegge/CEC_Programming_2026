@@ -2,7 +2,7 @@ $ErrorActionPreference = "Stop"
 
 $repoRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $frontendDir = Join-Path $repoRoot "Core/Src/Frontend"
-$frontendUrl = "http://127.0.0.1:5500/index.html?tutorial=1"
+$frontendUrl = "http://127.0.0.1:5500/index.html"
 
 $pythonCandidates = @(
     "C:/Users/rmleb/AppData/Local/Python/bin/python.exe",
@@ -56,4 +56,4 @@ Start-Process $frontendUrl | Out-Null
 
 Write-Host "Launched backend, frontend, and browser."
 Write-Host "Backend health: http://127.0.0.1:8000/api/health"
-Write-Host "Tutorial page: $frontendUrl"
+Write-Host "Main page: $frontendUrl"

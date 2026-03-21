@@ -1,0 +1,14 @@
+Step 1
+Question: Explain the smoke alarm placement rule for this room.
+Rule: Smoke alarms must be installed in every dwelling unit and on each storey, including basements.
+Answer: There must be a smoke alarm in every dwelling in every room.
+
+Step 2
+Question: State the regulation for exposed live electrical parts.
+Rule: Exposed live electrical parts must be protected against accidental contact by enclosure, guarding, or inaccessible placement.
+Answer: 
+
+Step 3
+Question: Explain when a carbon monoxide alarm is required.
+Rule: A carbon monoxide alarm is required where a dwelling has a fuel-burning appliance or direct access to an indoor garage.
+Answer: 
