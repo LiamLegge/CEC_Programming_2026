@@ -428,57 +428,39 @@ def submit_tutorial_answers(payload: TutorialSubmitPayload):
     if not safe_session:
         safe_session = datetime.utcnow().strftime("tutorial-%Y%m%d-%H%M%S")
 
-    doc = {
-        "session_id": payload.session_id,
-        "project": payload.project,
-        "building": payload.building,
-        "room": payload.room,
-        "saved_at": datetime.utcnow().isoformat() + "Z",
-        "steps": [step.model_dump() for step in payload.steps],
-    }
+    saved_at = datetime.utcnow().isoformat() + "Z"
 
     total_steps = len(payload.steps)
     correct_steps = sum(1 for step in payload.steps if step.is_correct)
     percent = round((correct_steps / total_steps) * 100, 2) if total_steps else 0.0
 
-    score_doc = {
-        "session_id": payload.session_id,
-        "score": correct_steps,
-        "total": total_steps,
-        "percent": percent,
-        "saved_at": doc["saved_at"],
-        "steps": [
-            {
-                "step_index": step.step_index,
-                "is_correct": step.is_correct,
-                "matched_groups": step.matched_groups,
-                "required_groups": step.required_groups,
-                "total_groups": step.total_groups,
-            }
-            for step in payload.steps
-        ],
-    }
+    results_lines = [
+        f"Session: {payload.session_id}",
+        f"Saved at: {saved_at}",
+        f"Project: {payload.project}/{payload.building}/{payload.room}",
+        "",
+        f"Score: {correct_steps}/{total_steps}",
+        f"Percent: {percent}%",
+        "",
+        "Per step results:",
+    ]
 
-    dictation_lines = []
     for step in payload.steps:
-        dictation_lines.append(f"Step {step.step_index}")
-        dictation_lines.append(f"Question: {step.question}")
-        dictation_lines.append(f"Rule: {step.rule}")
-        dictation_lines.append(f"Answer: {step.answer}")
-        dictation_lines.append("")
+        results_lines.append(
+            f"- Step {step.step_index}: {'Correct' if step.is_correct else 'Wrong'} "
+            f"({step.matched_groups}/{step.total_groups}, required {step.required_groups})"
+        )
+        results_lines.append(f"  Question: {step.question}")
+        results_lines.append(f"  Rule: {step.rule}")
+        results_lines.append(f"  Answer: {step.answer}")
+        results_lines.append("")
 
     try:
-        session_path = (target_dir / "session.json").resolve()
-        score_path = (target_dir / "score.json").resolve()
-        dictation_path = (target_dir / "dictation.txt").resolve()
+        results_path = (target_dir / "results.txt").resolve()
+        if not str(results_path).startswith(str(target_dir)):
+            raise HTTPException(status_code=400, detail="Invalid filename")
 
-        for path in (session_path, score_path, dictation_path):
-            if not str(path).startswith(str(target_dir)):
-                raise HTTPException(status_code=400, detail="Invalid filename")
-
-        session_path.write_text(json.dumps(doc, indent=2), encoding="utf-8")
-        score_path.write_text(json.dumps(score_doc, indent=2), encoding="utf-8")
-        dictation_path.write_text("\n".join(dictation_lines), encoding="utf-8")
+        results_path.write_text("\n".join(results_lines), encoding="utf-8")
     except OSError as exc:
         raise HTTPException(status_code=500, detail=f"Failed to save tutorial answers: {exc}")
 
@@ -489,9 +471,7 @@ def submit_tutorial_answers(payload: TutorialSubmitPayload):
         "room": payload.room,
         "score": {"correct": correct_steps, "total": total_steps, "percent": percent},
         "saved": {
-            "session": str(session_path),
-            "score": str(score_path),
-            "dictation": str(dictation_path),
+            "results": str(results_path),
         },
     }
 

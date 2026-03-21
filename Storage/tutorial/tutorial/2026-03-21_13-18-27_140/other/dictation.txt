@@ -1,7 +1,7 @@
 Step 1
 Question: Explain the smoke alarm placement rule for this room.
 Rule: Smoke alarms must be installed in every dwelling unit and on each storey, including basements.
-Answer: There must be a smoke alarm in every dwelling in every room.
+Answer: 
 
 Step 2
 Question: State the regulation for exposed live electrical parts.

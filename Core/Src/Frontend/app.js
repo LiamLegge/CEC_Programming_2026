@@ -651,6 +651,10 @@ async function checkHealth() {
   }
 }
 
+function launchScanner() {
+  window.location.href = "scanner.html";
+}
+
 function bindEvents() {
   el.btnHome.addEventListener("click", () => {
     showScreen("main-menu");
