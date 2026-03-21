@@ -39,13 +39,13 @@ def room_checklist(project: str, building: str, room: str, checklist_items: list
         "room": room,
         "checklist": checklist_items,
     }
-    return _save_json
+    return _save_json(room_json_path, payload)
 
 def build_checklist(base_dir: str = BASE_DIR) -> list[dict[str, Any]]:
     if not os.path.exists(base_dir):
         return []
     
-    output: list[dict[str, Any]] = []
+    project: list[dict[str, Any]] = []
 
     for project in _subdir(base_dir):
         project_path = os.path.join(base_dir, project)
@@ -64,7 +64,7 @@ def build_checklist(base_dir: str = BASE_DIR) -> list[dict[str, Any]]:
                     files = _files(category_path)
                     checklist_items.append(
                     {
-                        "name": category
+                        "name": category,
                         "completed": len(files) > 0,
                         "count": len(files),
                         "files": files,
@@ -78,7 +78,7 @@ def build_checklist(base_dir: str = BASE_DIR) -> list[dict[str, Any]]:
     project.append({"project": project, "buildings": building_data})
     return project
 
-def save_master_checklist(data: lis[dict[str, Any]], path: str = JSON_PATH) -> str:
+def save_master_checklist(data: list[dict[str, Any]], path: str = JSON_PATH) -> str:
     return _save_json(path, data)
 
 @router.get("/checklist")
