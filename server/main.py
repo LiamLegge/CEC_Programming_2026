@@ -1,5 +1,6 @@
 import base64
 import json
+import mimetypes
 import os
 import tempfile
 from datetime import datetime
@@ -413,6 +414,19 @@ def api_open_file(project: str, room: str, filename: str):
         raise HTTPException(status_code=404, detail="File not found")
 
     return FileResponse(path=str(target), filename=target.name)
+
+
+@app.get("/api/files/view")
+def api_view_file(project: str, room: str, filename: str):
+    if not project or not room or not filename:
+        raise HTTPException(status_code=400, detail="project, room, and filename are required")
+
+    target = _find_project_file(project, room, filename)
+    if target is None:
+        raise HTTPException(status_code=404, detail="File not found")
+
+    media_type, _ = mimetypes.guess_type(str(target))
+    return FileResponse(path=str(target), media_type=media_type or "application/octet-stream")
 
 
 @app.post("/api/detect")

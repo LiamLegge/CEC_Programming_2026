@@ -130,6 +130,23 @@
       </article>
     </section>
   </main>
+
+  <div id="files-viewer-hud" class="files-viewer-hud" hidden>
+    <div class="files-viewer-backdrop"></div>
+    <section class="files-viewer-panel panel" role="dialog" aria-modal="true" aria-label="File viewer">
+      <header class="files-viewer-head">
+        <h3 id="files-viewer-title">File preview</h3>
+        <div class="files-viewer-actions">
+          <button id="btn-files-viewer-open-tab" class="ghost">Open in new tab</button>
+          <button id="btn-files-viewer-close" class="primary">Close</button>
+        </div>
+      </header>
+      <div class="files-viewer-body">
+        <img id="files-viewer-image" alt="File preview" hidden />
+        <iframe id="files-viewer-frame" title="File preview" hidden></iframe>
+      </div>
+    </section>
+  </div>
   
   <script src="app.js?v=scan-launch-fix-20260321"></script>
 </body>

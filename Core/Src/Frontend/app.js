@@ -61,6 +61,12 @@ const el = {
   btnFilesViewBackMenu: document.getElementById("btn-files-view-back-menu"),
   btnFilesRefresh: document.getElementById("btn-files-refresh"),
   filesList: document.getElementById("files-list"),
+  filesViewerHud: document.getElementById("files-viewer-hud"),
+  filesViewerTitle: document.getElementById("files-viewer-title"),
+  filesViewerImage: document.getElementById("files-viewer-image"),
+  filesViewerFrame: document.getElementById("files-viewer-frame"),
+  btnFilesViewerOpenTab: document.getElementById("btn-files-viewer-open-tab"),
+  btnFilesViewerClose: document.getElementById("btn-files-viewer-close"),
 
   newProjectName: document.getElementById("new-project-name"),
   btnFilesAddBackMenu: document.getElementById("btn-files-add-back-menu"),
@@ -124,6 +130,7 @@ const tutorialSteps = [
 
 const SpeechRecognitionClass = window.SpeechRecognition || window.webkitSpeechRecognition;
 let recognition = null;
+let currentViewerUrl = "";
 
 const api = {
   async health() {
@@ -651,6 +658,55 @@ async function checkHealth() {
   }
 }
 
+function getFileExtension(filename) {
+  const parts = filename.toLowerCase().split(".");
+  return parts.length > 1 ? parts[parts.length - 1] : "";
+}
+
+function canPreviewInline(filename) {
+  const ext = getFileExtension(filename);
+  return ["png", "jpg", "jpeg", "gif", "webp", "pdf"].includes(ext);
+}
+
+function closeFilesViewer() {
+  if (!el.filesViewerHud) return;
+  el.filesViewerHud.hidden = true;
+  if (el.filesViewerImage) {
+    el.filesViewerImage.hidden = true;
+    el.filesViewerImage.src = "";
+  }
+  if (el.filesViewerFrame) {
+    el.filesViewerFrame.hidden = true;
+    el.filesViewerFrame.src = "about:blank";
+  }
+  currentViewerUrl = "";
+}
+
+function openFilesViewer(fileName, fileUrl) {
+  if (!el.filesViewerHud) {
+    window.open(fileUrl, "_blank", "noopener,noreferrer");
+    return;
+  }
+
+  const ext = getFileExtension(fileName);
+  el.filesViewerTitle.textContent = fileName;
+  currentViewerUrl = fileUrl;
+  el.filesViewerHud.hidden = false;
+
+  if (["png", "jpg", "jpeg", "gif", "webp"].includes(ext)) {
+    el.filesViewerFrame.hidden = true;
+    el.filesViewerFrame.src = "about:blank";
+    el.filesViewerImage.hidden = false;
+    el.filesViewerImage.src = fileUrl;
+    return;
+  }
+
+  el.filesViewerImage.hidden = true;
+  el.filesViewerImage.src = "";
+  el.filesViewerFrame.hidden = false;
+  el.filesViewerFrame.src = fileUrl;
+}
+
 function launchScanner() {
   window.location.href = "scanner.html";
 }
@@ -758,10 +814,15 @@ function bindEvents() {
 
         const openBtn = document.createElement("button");
         openBtn.className = "ghost";
-        openBtn.textContent = "Open";
+        openBtn.textContent = canPreviewInline(name) ? "View" : "Open";
         openBtn.addEventListener("click", () => {
-          const url = `${API_BASE}/api/files/open?project=${encodeURIComponent(project)}&room=${encodeURIComponent(room)}&filename=${encodeURIComponent(name)}`;
-          window.open(url, "_blank", "noopener,noreferrer");
+          const baseUrl = `${API_BASE}/api/files/open?project=${encodeURIComponent(project)}&room=${encodeURIComponent(room)}&filename=${encodeURIComponent(name)}`;
+          if (canPreviewInline(name)) {
+            const previewUrl = `${API_BASE}/api/files/view?project=${encodeURIComponent(project)}&room=${encodeURIComponent(room)}&filename=${encodeURIComponent(name)}`;
+            openFilesViewer(name, previewUrl);
+          } else {
+            window.open(baseUrl, "_blank", "noopener,noreferrer");
+          }
         });
 
         item.appendChild(label);
@@ -803,6 +864,32 @@ function bindEvents() {
   if (el.btnTutorialRestart) {
     el.btnTutorialRestart.addEventListener("click", startTutorialFlow);
   }
+
+  if (el.btnFilesViewerClose) {
+    el.btnFilesViewerClose.addEventListener("click", closeFilesViewer);
+  }
+
+  if (el.btnFilesViewerOpenTab) {
+    el.btnFilesViewerOpenTab.addEventListener("click", () => {
+      if (currentViewerUrl) {
+        window.open(currentViewerUrl, "_blank", "noopener,noreferrer");
+      }
+    });
+  }
+
+  if (el.filesViewerHud) {
+    el.filesViewerHud.addEventListener("click", (event) => {
+      if (event.target === el.filesViewerHud || event.target.classList.contains("files-viewer-backdrop")) {
+        closeFilesViewer();
+      }
+    });
+  }
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      closeFilesViewer();
+    }
+  });
 }
 
 async function init() {
