@@ -129,6 +129,29 @@
       margin-left: 8px;
     }
 
+    .flag.live {
+      background: #fee2e2;
+      color: #7f1d1d;
+      border: 1px solid #fecaca;
+    }
+
+    .pulse-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 6px;
+      background: #dc2626;
+      animation: pulse 1.1s ease-in-out infinite;
+      vertical-align: middle;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(0.9); opacity: 0.6; }
+      50% { transform: scale(1.15); opacity: 1; }
+      100% { transform: scale(0.9); opacity: 0.6; }
+    }
+
     .status { margin-top: 10px; color: var(--ink-soft); }
 
     .result {
@@ -223,12 +246,12 @@ const RULES = [
       en: [
         ["smoke alarm", "smoke detector"],
         ["every dwelling unit", "all dwelling units", "each unit", "every home unit", "every dwelling", "each dwelling"],
-        ["each storey", "every storey", "each floor", "every floor"]
+        ["each storey", "every storey", "each floor", "every floor", "every room", "each room"]
       ],
       fr: [
         ["avertisseur de fumee", "detecteur de fumee"],
         ["chaque logement", "tous les logements", "chaque unite d habitation", "chaque habitation"],
-        ["chaque etage", "a chaque etage", "chaque niveau"]
+        ["chaque etage", "a chaque etage", "chaque niveau", "chaque piece"]
       ]
     }
   },
@@ -314,8 +337,12 @@ const state = {
   lang: "en",
   answers: {},
   photoDone: {},
-  locked: false
+  locked: false,
+  isListening: false,
+  finalTranscript: ""
 };
+
+let recognizer = null;
 
 function txt(key, en, fr) {
   return state.lang === "fr" ? fr : en;
@@ -400,7 +427,9 @@ function render() {
 
   ui.photoText.textContent = txt("photo", "Photo captured", "Photo capturee");
   ui.answerBox.placeholder = txt("ph", "Type or dictate your answer", "Entrez ou dictez votre reponse");
-  ui.voiceBtn.textContent = txt("voice", "Use voice", "Dicter");
+  ui.voiceBtn.textContent = state.isListening
+    ? txt("stopVoice", "Stop voice", "Arreter la dictee")
+    : txt("voice", "Use voice", "Dicter");
   ui.prevBtn.textContent = txt("prev", "Previous", "Precedent");
   ui.nextBtn.textContent = txt("next", "Next", "Suivant");
   ui.submitBtn.textContent = txt("submit", "Submit test", "Soumettre l examen");
@@ -420,9 +449,13 @@ function render() {
   ui.photoDone.disabled = state.locked;
   ui.voiceBtn.disabled = state.locked;
 
-  ui.status.textContent = state.locked
+  if (state.isListening) {
+    ui.status.textContent = txt("listeningHint", "Listening... words should appear as you speak.", "Ecoute en cours... les mots apparaissent pendant que vous parlez.");
+  } else {
+    ui.status.textContent = state.locked
     ? txt("locked", "Test submitted. Answers are locked.", "Examen soumis. Les reponses sont verrouillees.")
     : txt("hint", "Capture photo, answer, then move forward.", "Capturez la photo, repondez, puis continuez.");
+  }
 }
 
 function renderResult(payload) {
@@ -449,6 +482,10 @@ function renderResult(payload) {
 }
 
 function submitAndScore() {
+  if (recognizer && state.isListening) {
+    recognizer.stop();
+  }
+
   saveCurrent();
   state.locked = true;
 
@@ -474,34 +511,64 @@ function setupSpeech() {
     return;
   }
 
-  ui.voiceBtn.addEventListener("click", () => {
+  recognizer = new SpeechRecognition();
+  recognizer.continuous = true;
+  recognizer.interimResults = true;
+  recognizer.maxAlternatives = 1;
+
+  recognizer.onstart = () => {
+    state.isListening = true;
+    ui.recFlag.hidden = false;
+    ui.recFlag.classList.add("live");
+    ui.recFlag.innerHTML = `<span class="pulse-dot"></span>${txt("rec", "Listening", "Ecoute")}`;
+    render();
+  };
+
+  recognizer.onresult = (event) => {
     if (state.locked) return;
 
-    const recog = new SpeechRecognition();
-    recog.lang = state.lang === "fr" ? "fr-CA" : "en-CA";
-    recog.interimResults = false;
-    recog.maxAlternatives = 1;
+    let interim = "";
+    for (let i = event.resultIndex; i < event.results.length; i += 1) {
+      const transcript = event.results[i][0]?.transcript || "";
+      if (event.results[i].isFinal) {
+        state.finalTranscript = `${state.finalTranscript} ${transcript}`.trim();
+      } else {
+        interim += `${transcript} `;
+      }
+    }
 
-    ui.recFlag.hidden = false;
-    ui.recFlag.textContent = txt("rec", "Recording", "Enregistrement");
+    ui.answerBox.value = `${state.finalTranscript} ${interim}`.trim();
+    saveCurrent();
+    render();
+  };
 
-    recog.onresult = (event) => {
-      const transcript = event.results?.[0]?.[0]?.transcript || "";
-      ui.answerBox.value = transcript;
-      saveCurrent();
-      render();
-    };
+  recognizer.onerror = () => {
+    ui.recFlag.textContent = txt("err", "Speech error", "Erreur vocale");
+    state.isListening = false;
+    ui.recFlag.classList.remove("live");
+    setTimeout(() => { ui.recFlag.hidden = true; render(); }, 1200);
+  };
 
-    recog.onerror = () => {
-      ui.recFlag.textContent = txt("err", "Speech error", "Erreur vocale");
-      setTimeout(() => { ui.recFlag.hidden = true; }, 1200);
-    };
+  recognizer.onend = () => {
+    state.isListening = false;
+    ui.recFlag.hidden = true;
+    ui.recFlag.classList.remove("live");
+    saveCurrent();
+    render();
+  };
 
-    recog.onend = () => {
-      ui.recFlag.hidden = true;
-    };
+  ui.voiceBtn.addEventListener("click", () => {
+    if (state.locked) return;
+    if (!recognizer) return;
 
-    recog.start();
+    if (state.isListening) {
+      recognizer.stop();
+      return;
+    }
+
+    state.finalTranscript = normalize(ui.answerBox.value) ? ui.answerBox.value : "";
+    recognizer.lang = state.lang === "fr" ? "fr-CA" : "en-CA";
+    recognizer.start();
   });
 }
 

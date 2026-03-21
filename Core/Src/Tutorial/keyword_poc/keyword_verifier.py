@@ -18,7 +18,7 @@ RULES = [
             "en": [
                 ["smoke alarm", "smoke detector"],
                 ["every dwelling unit", "all dwelling units", "each unit", "every home unit", "every dwelling", "each dwelling"],
-                ["each storey", "every storey", "each floor", "every floor"],
+                ["each storey", "every storey", "each floor", "every floor", "every room", "each room"],
             ],
             "fr": [
                 ["avertisseur de fumee", "detecteur de fumee"],
@@ -42,7 +42,7 @@ RULES = [
                 ["inaccessible", "enferme", "compartiment", "protege"],
             ],
         },
-        min_groups_to_pass={"en": 3, "fr": 3},
+        min_groups_to_pass={"en": 2, "fr": 2},
     ),
     Rule(
         question_id="q3_co_alarm",
@@ -58,7 +58,7 @@ RULES = [
                 ["acces direct", "garage interieur", "stationnement interieur"],
             ],
         },
-        min_groups_to_pass={"en": 3, "fr": 3},
+        min_groups_to_pass={"en": 2, "fr": 2},
     ),
 ]
 
