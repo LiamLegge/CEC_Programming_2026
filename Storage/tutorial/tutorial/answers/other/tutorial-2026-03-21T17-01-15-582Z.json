@@ -1,0 +1,45 @@
+{
+  "session_id": "tutorial-2026-03-21T17-01-15-582Z",
+  "project": "tutorial",
+  "building": "tutorial",
+  "room": "answers",
+  "saved_at": "2026-03-21T17:01:55.403244Z",
+  "steps": [
+    {
+      "step_index": 1,
+      "question": "Explain the smoke alarm placement rule for this room.",
+      "rule": "Smoke alarms must be installed in every dwelling unit and on each storey, including basements.",
+      "answer": "I'm testing 123.",
+      "is_correct": false,
+      "matched_groups": 0,
+      "required_groups": 2,
+      "total_groups": 3,
+      "photo_saved_as": "de72556f-67f0-452a-805f-630b4eb414c9.jpg",
+      "photo_path": "C:\\Users\\rmleb\\Documents\\CEC_Programming_2026\\Storage\\tutorial\\tutorial\\step-1\\photos\\de72556f-67f0-452a-805f-630b4eb414c9.jpg"
+    },
+    {
+      "step_index": 2,
+      "question": "State the regulation for exposed live electrical parts.",
+      "rule": "Exposed live electrical parts must be protected against accidental contact by enclosure, guarding, or inaccessible placement.",
+      "answer": "",
+      "is_correct": false,
+      "matched_groups": 0,
+      "required_groups": 2,
+      "total_groups": 3,
+      "photo_saved_as": "6abbf1e0-3c8f-4d54-8921-f6fbdbdaf9c6.jpg",
+      "photo_path": "C:\\Users\\rmleb\\Documents\\CEC_Programming_2026\\Storage\\tutorial\\tutorial\\step-2\\photos\\6abbf1e0-3c8f-4d54-8921-f6fbdbdaf9c6.jpg"
+    },
+    {
+      "step_index": 3,
+      "question": "Explain when a carbon monoxide alarm is required.",
+      "rule": "A carbon monoxide alarm is required where a dwelling has a fuel-burning appliance or direct access to an indoor garage.",
+      "answer": "",
+      "is_correct": false,
+      "matched_groups": 0,
+      "required_groups": 2,
+      "total_groups": 3,
+      "photo_saved_as": "763214c7-b3ac-4015-8e21-62228772fc75.jpg",
+      "photo_path": "C:\\Users\\rmleb\\Documents\\CEC_Programming_2026\\Storage\\tutorial\\tutorial\\step-3\\photos\\763214c7-b3ac-4015-8e21-62228772fc75.jpg"
+    }
+  ]
+}

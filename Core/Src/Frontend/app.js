@@ -83,6 +83,7 @@ const tutorialSteps = [
   {
     blueprint: "Electrical room - North wall",
     photoPrompt: "Take a photo of smoke alarm placement in this area.",
+    photoLabel: "smoke_alarm_placement",
     questionPrompt: "Explain the smoke alarm placement rule for this room.",
     ruleText: "Smoke alarms must be installed in every dwelling unit and on each storey, including basements.",
     answerGroups: [
@@ -95,6 +96,7 @@ const tutorialSteps = [
   {
     blueprint: "Garage access corridor",
     photoPrompt: "Take a photo showing potential exposed live parts.",
+    photoLabel: "exposed_live_electrical_parts",
     questionPrompt: "State the regulation for exposed live electrical parts.",
     ruleText: "Exposed live electrical parts must be protected against accidental contact by enclosure, guarding, or inaccessible placement.",
     answerGroups: [
@@ -107,6 +109,7 @@ const tutorialSteps = [
   {
     blueprint: "Mechanical area near heating unit",
     photoPrompt: "Take a photo of the carbon monoxide alarm location.",
+    photoLabel: "carbon_monoxide_alarm_location",
     questionPrompt: "Explain when a carbon monoxide alarm is required.",
     ruleText: "A carbon monoxide alarm is required where a dwelling has a fuel-burning appliance or direct access to an indoor garage.",
     answerGroups: [
@@ -357,8 +360,15 @@ function renderTutorialResults() {
 }
 
 function buildTutorialSessionId() {
-  const stamp = new Date().toISOString().replace(/[.:]/g, "-");
-  return `tutorial-${stamp}`;
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  const hour = String(now.getHours()).padStart(2, "0");
+  const minute = String(now.getMinutes()).padStart(2, "0");
+  const second = String(now.getSeconds()).padStart(2, "0");
+  const ms = String(now.getMilliseconds()).padStart(3, "0");
+  return `${year}-${month}-${day}_${hour}-${minute}-${second}_${ms}`;
 }
 
 async function captureTutorialPhoto(stepIndex) {
@@ -392,7 +402,8 @@ async function captureTutorialPhoto(stepIndex) {
   formData.append("image", blob, `step-${stepIndex + 1}.jpg`);
   formData.append("project", "tutorial");
   formData.append("building", "tutorial");
-  formData.append("room", `step-${stepIndex + 1}`);
+  formData.append("room", state.tutorialSessionId);
+  formData.append("photo_label", tutorialSteps[stepIndex].photoLabel || `step_${stepIndex + 1}`);
 
   const response = await fetch(`${API_BASE}/api/capture`, {
     method: "POST",
@@ -416,7 +427,7 @@ async function submitTutorialResults() {
     session_id: state.tutorialSessionId,
     project: "tutorial",
     building: "tutorial",
-    room: "answers",
+    room: state.tutorialSessionId,
     steps: state.tutorialResults.map((result, index) => ({
       step_index: index + 1,
       question: tutorialSteps[index].questionPrompt,
