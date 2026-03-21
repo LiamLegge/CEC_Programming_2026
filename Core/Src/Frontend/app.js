@@ -4,6 +4,7 @@ const state = {
   selectedProject: "",
   selectedRoom: "",
   projects: [],
+  buildings: [],
   rooms: [],
   tutorialStepIndex: 0,
   tutorialPhase: "photo",
@@ -136,6 +137,9 @@ const api = {
       method: "POST",
       body: JSON.stringify({ name })
     });
+  },
+  async listBuildings(projectId) {
+    return request(`/api/projects/${encodeURIComponent(projectId)}/buildings`, { method: "GET" });
   },
   async listRooms(projectId) {
     return request(`/api/projects/${encodeURIComponent(projectId)}/rooms`, { method: "GET" });

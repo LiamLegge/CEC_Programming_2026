@@ -7,6 +7,8 @@ from fastapi.middleware.cors import CORSMiddleware
 
 BASE_DIR = str((Path(__file__).resolve().parents[2] / "Storage").resolve())
 
+
+## Externsions for each file type that can be imported
 PHOTO_EXTENSION = {
     ".jpeg": "jpeg",
     ".jpg": "jpg",
@@ -27,6 +29,7 @@ OTHER_EXTENSION = {
 
 CATEGORIES = ["photos", "drawings", "other"]
 
+## Functions to create each file structure
 def create_project(name: str) -> dict:
     """Create new project"""
     project_path = os.path.join(BASE_DIR, name)
@@ -52,9 +55,8 @@ def create_room(project: str, building: str, room: str) -> dict:
     if not os.path.exists(building_path):
         raise FileNotFoundError(f"Building '{building}' does not exist.")
     room_path = os.path.join(building_path, room)
-    if os.path.exists(room_path):
-        raise ValueError(f"Room '{room}' already exists.")
-    os.makedirs(room_path)
+    if not os.path.exists(room_path):
+        os.makedirs(room_path)
     return {"status": "success", "project": project, "building": building, "room": room}
 
 def get_category(ext: str) -> str:
