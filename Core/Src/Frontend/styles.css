@@ -1,0 +1,319 @@
+:root {
+  --panel: rgba(12, 18, 22, 0.54);
+  --ink: #ecf6f9;
+  --ink-soft: #bed2d8;
+  --line: rgba(236, 246, 249, 0.22);
+  --brand: #19b19a;
+  --brand-deep: #108d7b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: #091114;
+  color: var(--ink);
+  font-family: "Sora", sans-serif;
+  position: relative;
+  overflow-x: hidden;
+}
+
+#camera-bg {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  object-fit: cover;
+  z-index: -3;
+  pointer-events: none;
+}
+
+.camera-overlay {
+  position: fixed;
+  inset: 0;
+  background:
+    linear-gradient(170deg, rgba(8, 14, 16, 0.52), rgba(8, 14, 16, 0.28));
+  z-index: -2;
+  pointer-events: none;
+}
+
+.layout {
+  width: min(860px, calc(100vw - 16px));
+  margin: 8px auto;
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  backdrop-filter: blur(4px);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.25);
+}
+
+.content-panel {
+  padding: 12px;
+}
+
+h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+h3 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
+.muted {
+  color: var(--ink-soft);
+  margin-top: 4px;
+  font-size: 0.9rem;
+}
+
+.content-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 10px;
+}
+
+.head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.menu-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(120px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.menu-grid-2 {
+  grid-template-columns: repeat(2, minmax(120px, 1fr));
+}
+
+.menu-btn {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px 10px;
+  min-height: 62px;
+  font-size: 0.96rem;
+  font-weight: 700;
+  background: rgba(12, 18, 22, 0.72);
+  color: var(--ink);
+}
+
+.menu-btn:hover {
+  background: rgba(25, 177, 154, 0.3);
+}
+
+.chip {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.76rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 4px 8px;
+  background: rgba(12, 18, 22, 0.72);
+}
+
+.screen {
+  display: none;
+  padding-bottom: 4px;
+}
+
+.screen.active {
+  display: block;
+}
+
+.tutorial-hud {
+  position: relative;
+  min-height: 74vh;
+}
+
+.hud-card {
+  position: absolute;
+  background: rgba(12, 18, 22, 0.72);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px;
+  width: min(280px, 30vw);
+}
+
+.hud-label {
+  margin: 0 0 6px;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.hud-text {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.35;
+}
+
+.blueprint-card {
+  top: 0;
+  left: 0;
+}
+
+.blueprint-box {
+  min-width: 220px;
+  min-height: 130px;
+  display: grid;
+  place-items: center;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+  text-align: center;
+  padding: 8px;
+}
+
+.prompt-card {
+  top: 0;
+  right: 0;
+}
+
+.photo-card {
+  left: 0;
+  bottom: 0;
+}
+
+.dictation-card {
+  right: 0;
+  bottom: 0;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(120px, 1fr));
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.84rem;
+}
+
+input,
+select,
+button {
+  font: inherit;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+input,
+select {
+  background: rgba(12, 18, 22, 0.72);
+  color: var(--ink);
+}
+
+button {
+  cursor: pointer;
+  transition: background 0.15s ease;
+  background: rgba(12, 18, 22, 0.72);
+  color: var(--ink);
+}
+
+button.primary {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+}
+
+button.primary:hover {
+  background: var(--brand-deep);
+}
+
+button.ghost {
+  background: rgba(12, 18, 22, 0.72);
+}
+
+.result {
+  min-height: 20px;
+  color: var(--ink-soft);
+  font-size: 0.86rem;
+}
+
+.program-box {
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  background: rgba(12, 18, 22, 0.72);
+  padding: 10px;
+  margin-top: 8px;
+  min-height: 44px;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.86rem;
+}
+
+.list {
+  margin: 8px 0 0;
+  padding-left: 16px;
+}
+
+.list li {
+  margin: 5px 0;
+  font-size: 0.86rem;
+}
+
+.success {
+  color: #0f7a49;
+}
+
+.error {
+  color: #9a1b2e;
+}
+
+@media (max-width: 900px) {
+  .layout { width: calc(100vw - 10px); margin: 5px auto; }
+
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .menu-grid,
+  .menu-grid-2 {
+    grid-template-columns: 1fr;
+  }
+
+  .tutorial-hud {
+    min-height: 72vh;
+    display: grid;
+    gap: 8px;
+    align-content: start;
+  }
+
+  .hud-card {
+    position: static;
+    width: auto;
+  }
+
+  .blueprint-box {
+    min-width: 0;
+    min-height: 96px;
+  }
+}
