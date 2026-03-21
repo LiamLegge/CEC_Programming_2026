@@ -1,0 +1,16 @@
+{
+  "session_id": "probe-session",
+  "score": 1,
+  "total": 1,
+  "percent": 100.0,
+  "saved_at": "2026-03-21T17:19:41.753351Z",
+  "steps": [
+    {
+      "step_index": 1,
+      "is_correct": true,
+      "matched_groups": 1,
+      "required_groups": 1,
+      "total_groups": 1
+    }
+  ]
+}

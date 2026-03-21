@@ -37,6 +37,22 @@ Write-Host "Using Python: $pythonExe"
 $backendArgs = "-m uvicorn server.main:app --host 127.0.0.1 --port 8000"
 $frontendArgs = "-m http.server 5500 --directory `"$frontendDir`""
 
+# Stop stale Python uvicorn processes so a fresh backend always starts.
+$oldBackends = Get-CimInstance Win32_Process |
+    Where-Object { $_.Name -match "python" -and $_.CommandLine -match "uvicorn" }
+
+foreach ($proc in $oldBackends) {
+    try {
+        Stop-Process -Id $proc.ProcessId -Force -ErrorAction Stop
+    } catch {
+        # Ignore failures for already-exited processes.
+    }
+}
+
+if ($oldBackends.Count -gt 0) {
+    Write-Host "Stopped $($oldBackends.Count) existing backend process(es)."
+}
+
 Start-Process powershell -ArgumentList @(
     "-NoExit",
     "-Command",
