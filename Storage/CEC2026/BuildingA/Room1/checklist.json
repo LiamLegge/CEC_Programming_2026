@@ -1,0 +1,33 @@
+{
+  "project": "CEC2026",
+  "building": "BuildingA",
+  "room": "Room1",
+  "checklist": [
+    {
+      "name": "photos",
+      "completed": true,
+      "count": 7,
+      "files": [
+        "1dd3fd8b-815c-4162-8728-f9e5d9f069b9.jpg",
+        "95ad0d8b-2fc8-4d68-b969-cdf02b18136f.jpg",
+        "a4ba77c2-9f83-46b6-ba11-cf846922e67c.jpg",
+        "b8c4f85a-4104-4b54-b9ec-da06793fff7d.jpg",
+        "c3ff37c0-bb72-4e0e-be3b-90741407662a.jpg",
+        "c8976c48-b155-4739-9825-9d1d8b7e1dc3.jpg",
+        "f39ae95d-e2f4-4f80-821d-d6aab5f33f22.jpg"
+      ]
+    },
+    {
+      "name": "drawings",
+      "completed": false,
+      "count": 0,
+      "files": []
+    },
+    {
+      "name": "other",
+      "completed": false,
+      "count": 0,
+      "files": []
+    }
+  ]
+}

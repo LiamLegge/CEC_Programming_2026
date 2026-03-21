@@ -1,4 +1,5 @@
 import base64
+import os
 import tempfile
 from pathlib import Path
 
@@ -6,14 +7,25 @@ import cv2
 import numpy as np
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 try:
-    from Core.User.files import save_file
+    from Core.User.files import BASE_DIR, list_files, save_file
 except Exception:
+    BASE_DIR = "Storage"
+    list_files = None
     save_file = None
 
+try:
+    from Core.User.checklist import router as checklist_router
+except Exception:
+    checklist_router = None
+
 app = FastAPI(title="Red Wire Inspection Server")
+
+if checklist_router is not None:
+    app.include_router(checklist_router)
 
 # CORS for local dev
 app.add_middleware(
@@ -116,6 +128,14 @@ def _merge_wire_regions(regions: list[dict], gap: int = 28) -> list[dict]:
         merged.append(current)
 
     return merged
+
+
+def _safe_photo_dir(project: str, building: str, room: str) -> Path:
+    base = Path(BASE_DIR).resolve()
+    photo_dir = (base / project / building / room / "photos").resolve()
+    if not str(photo_dir).startswith(str(base)):
+        raise HTTPException(status_code=400, detail="Invalid storage path")
+    return photo_dir
 
 
 # ── Red-wire detection via HSV colour filtering ────────────────────────────
@@ -251,9 +271,9 @@ async def capture_screen(
 
         result = save_file(
             source_path=temp_path,
-            projects=project,
-            buildings=building,
-            rooms=room,
+            project=project,
+            building=building,
+            room=room,
             category_override="photos",
         )
     except FileNotFoundError as exc:
@@ -276,6 +296,69 @@ async def capture_screen(
         "room": room,
         "storage": result,
     }
+
+
+@app.get("/api/photos")
+def list_room_photos(
+    project: str = "CEC2026",
+    building: str = "BuildingA",
+    room: str = "Room1",
+):
+    if list_files is None:
+        raise HTTPException(status_code=500, detail="Storage module unavailable")
+
+    files = list_files(project, building, room, "photos")
+    photos = [
+        {
+            "filename": filename,
+            "url": f"/api/photos/file?project={project}&building={building}&room={room}&filename={filename}",
+        }
+        for filename in files
+    ]
+    return {"project": project, "building": building, "room": room, "photos": photos}
+
+
+@app.get("/api/photos/file")
+def get_room_photo(
+    project: str,
+    building: str,
+    room: str,
+    filename: str,
+):
+    photo_dir = _safe_photo_dir(project, building, room)
+    safe_name = Path(filename).name
+    photo_path = (photo_dir / safe_name).resolve()
+
+    if not str(photo_path).startswith(str(photo_dir)):
+        raise HTTPException(status_code=400, detail="Invalid filename")
+    if not photo_path.exists() or not photo_path.is_file():
+        raise HTTPException(status_code=404, detail="Photo not found")
+
+    return FileResponse(photo_path)
+
+
+@app.delete("/api/photos")
+def delete_room_photo(
+    project: str,
+    building: str,
+    room: str,
+    filename: str,
+):
+    photo_dir = _safe_photo_dir(project, building, room)
+    safe_name = Path(filename).name
+    photo_path = (photo_dir / safe_name).resolve()
+
+    if not str(photo_path).startswith(str(photo_dir)):
+        raise HTTPException(status_code=400, detail="Invalid filename")
+    if not photo_path.exists() or not photo_path.is_file():
+        raise HTTPException(status_code=404, detail="Photo not found")
+
+    try:
+        os.remove(photo_path)
+    except OSError as exc:
+        raise HTTPException(status_code=500, detail=f"Delete failed: {exc}")
+
+    return {"ok": True, "deleted": safe_name}
 
 
 # Mount static web frontend LAST so API routes take priority
