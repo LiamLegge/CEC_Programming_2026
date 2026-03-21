@@ -638,7 +638,7 @@ function bindEvents() {
   });
 
   el.btnMainScan.addEventListener("click", () => {
-    showScreen("scan-project");
+    launchScanner();
   });
 
   el.btnMainFiles.addEventListener("click", () => {
