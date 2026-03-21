@@ -154,6 +154,10 @@ async function request(path, options) {
     ...(options.headers || {})
   };
 
+  if (options.body && typeof options.body === "string") {
+    headers["Content-Type"] = "application/json";
+  }
+
   const response = await fetch(`${API_BASE}${path}`, {
     ...options,
     headers
