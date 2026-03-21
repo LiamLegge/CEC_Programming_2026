@@ -4,60 +4,52 @@ import json
 BASE_DIR = "Storage"
 
 DUMMY_DATA = {
-    "HighSchool_Renovation": {
-        "Main_Building": {
-            "Room_101": {
-                "photos": ["front_wall.jpg", "ceiling_damage.png"],
-                "drawings": ["floor_plan.dwg", "electrical.dxf"],
+    "SingleFamily_Home": {
+        "Main_House": {
+            "Exterior": {
+                "photos": ["front_elevation.jpg", "service_mast.png"],
+                "drawings": ["site_plan.dwg"],
                 "other": ["notes.md"],
             },
-            "Room_102": {
-                "photos": ["window_crack.jpg"],
-                "drawings": ["hvac_layout.dwg"],
+            "Living_Room": {
+                "photos": ["living_room_north_wall.jpg"],
+                "drawings": ["lighting_layout.dwg"],
                 "other": [],
             },
-            "Gym": {
-                "photos": ["gym_floor.jpg", "bleachers.png", "scoreboard.jpg"],
-                "drawings": [],
+            "Kitchen": {
+                "photos": ["kitchen_counter_outlets.jpg", "sink_base_cabinet.png"],
+                "drawings": ["kitchen_electrical.dxf"],
                 "other": ["inspection_report.md"],
             },
-        },
-        "Annex": {
-            "Room_201": {
-                "photos": [],
-                "drawings": ["room_201_blueprint.dwg"],
-                "other": ["punch_list.md"],
-            },
-        },
-    },
-    "Office_Tower": {
-        "Tower_A": {
-            "Lobby": {
-                "photos": ["lobby_entrance.jpg", "reception_desk.png"],
-                "drawings": ["lobby_layout.dwg"],
-                "other": [],
-            },
-            "Conference_Room": {
-                "photos": [],
+            "Primary_Bedroom": {
+                "photos": ["bedroom_window.jpg"],
                 "drawings": [],
                 "other": [],
             },
-        },
-        "Tower_B": {
-            "Server_Room": {
-                "photos": ["rack_setup.jpg"],
-                "drawings": ["power_layout.dxf", "network_plan.dwg"],
-                "other": ["security_notes.md"],
+            "Bathroom": {
+                "photos": ["bathroom_gfci.jpg"],
+                "drawings": [],
+                "other": ["punch_list.md"],
             },
-        },
+            "Garage": {
+                "photos": ["garage_panel.jpg", "ceiling_joists.png"],
+                "drawings": ["subpanel_layout.dwg"],
+                "other": ["safety_notes.md"],
+            },
+            "Laundry": {
+                "photos": [],
+                "drawings": ["laundry_utility.dwg"],
+                "other": [],
+            },
+        }
     },
 }
 
 MARKDOWN_TEMPLATES = {
-    "notes.md": """# Room Notes\n\n- Ceiling tiles need replacement\n- Paint peeling on north wall\n- Light fixture #3 is flickering\n""",
-    "inspection_report.md": """# Inspection Report\n\n**Date:** 2026-03-15\n**Inspector:** J. Smith\n\n## Findings\n\n1. Floor surface is worn in center court\n2. Bleacher supports show minor rust\n3. Emergency exits are up to code\n\n## Recommendation\n\nSchedule floor refinishing for summer break.\n""",
-    "punch_list.md": """# Punch List\n\n- [ ] Replace damaged drywall section\n- [ ] Install outlet covers\n- [x] Fix door alignment\n- [ ] Touch up paint near baseboard\n""",
-    "security_notes.md": """# Security Notes\n\n- Keycard access installed on main door\n- Camera #4 has a blind spot near rack B3\n- UPS battery replacement due April 2026\n""",
+    "notes.md": """# Room Notes\n\n- Inspect weatherproofing at service entry\n- Verify exterior conduit supports are secure\n- Check receptacle covers for proper seal\n""",
+    "inspection_report.md": """# Inspection Report\n\n**Date:** 2026-03-21\n**Inspector:** M. Inspector\n\n## Findings\n\n1. Kitchen backsplash outlet spacing meets plan\n2. Under-sink GFCI reset tested successfully\n3. Dedicated appliance circuits labeled in panel\n\n## Recommendation\n\nSeal one minor gap at countertop outlet plate.\n""",
+    "punch_list.md": """# Punch List\n\n- [ ] Replace cracked bathroom switch plate\n- [ ] Add caulk around vanity outlet box\n- [x] Confirm GFCI test/reset operation\n""",
+    "safety_notes.md": """# Safety Notes\n\n- Keep 36 in clearance in front of electrical panel\n- Label garage subpanel breakers clearly\n- Verify AFCI/GFCI devices match circuit requirements\n""",
 }
 
 PHOTO_DUMMY_CONTENT = b"\xff\xd8\xff\xe0\x00\x10JFIF DUMMY PHOTO"

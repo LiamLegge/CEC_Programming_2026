@@ -43,6 +43,65 @@ except Exception:
 
 JSON_PATH = os.path.join(BASE_DIR, "checklist.json")
 
+ROOM_TYPE_CHECKLISTS: dict[str, list[str]] = {
+    "kitchen": [
+        "Test GFCI protection at countertop receptacles",
+        "Inspect outlets near sink for proper placement and cover condition",
+        "Verify dedicated appliance circuits are labeled",
+        "Check under-cabinet/lighting wiring protection",
+        "Inspect signs of moisture around outlets and switches",
+    ],
+    "bathroom": [
+        "Test GFCI outlet operation and reset",
+        "Inspect vanity and mirror-light wiring condition",
+        "Check exhaust fan operation and vent connection",
+        "Verify outlet cover and plate integrity near wet areas",
+        "Inspect caulking/seal around electrical penetrations",
+    ],
+    "bedroom": [
+        "Inspect receptacles and switch plates for damage",
+        "Check smoke/CO detector presence and location",
+        "Verify window-adjacent outlets are secure",
+        "Inspect lighting fixture junction box support",
+        "Check for wall or ceiling moisture near fixtures",
+    ],
+    "living_room": [
+        "Inspect general-use receptacles and switch function",
+        "Verify lighting controls and fixture mounting",
+        "Check outlet spacing and accessibility",
+        "Inspect visible low-voltage cable routing",
+        "Check detector coverage and status indication",
+    ],
+    "garage": [
+        "Verify panel clearance and breaker labeling",
+        "Inspect receptacle GFCI/AFCI protection where required",
+        "Check conduit/cable support and staple spacing",
+        "Inspect opener outlet and ceiling wiring path",
+        "Confirm lighting and switch operation at entry points",
+    ],
+    "laundry": [
+        "Verify dedicated washer and dryer circuit condition",
+        "Inspect receptacles near utility sink for GFCI protection",
+        "Check bonding/grounding of metal boxes and equipment",
+        "Inspect water-line proximity to wiring penetrations",
+        "Confirm exhaust fan and lighting operation",
+    ],
+    "exterior": [
+        "Inspect service entry, mast, and weatherhead condition",
+        "Verify exterior receptacle covers are weather-resistant",
+        "Check exterior lighting fixture seals and mounting",
+        "Inspect visible conduit for corrosion or damage",
+        "Confirm bonding/grounding components are intact",
+    ],
+    "generic": [
+        "Inspect visible wiring and insulation condition",
+        "Check panel and junction box accessibility",
+        "Verify outlet/switch plate condition",
+        "Inspect ceiling/wall signs of moisture intrusion",
+        "Confirm detector and alarm device coverage",
+    ],
+}
+
 
 def _save_json(path: str, payload: Any) -> str:
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -81,6 +140,29 @@ def _build_room_items(project: str, building: str, room: str) -> list[dict[str, 
             }
         )
     return checklist_items
+
+
+def _infer_room_type(building: str, room: str) -> str:
+    room_key = room.strip().lower().replace(" ", "_")
+    if "kitchen" in room_key:
+        return "kitchen"
+    if "bath" in room_key:
+        return "bathroom"
+    if "bed" in room_key:
+        return "bedroom"
+    if "living" in room_key or "family" in room_key or "den" in room_key:
+        return "living_room"
+    if "garage" in room_key:
+        return "garage"
+    if "laundry" in room_key or "utility" in room_key:
+        return "laundry"
+    if "exterior" in room_key or "outside" in room_key:
+        return "exterior"
+    return "generic"
+
+
+def _room_type_items(room_type: str) -> list[str]:
+    return ROOM_TYPE_CHECKLISTS.get(room_type, ROOM_TYPE_CHECKLISTS["generic"])
 
 
 def _room_sequence() -> list[dict[str, str]]:
@@ -125,13 +207,14 @@ def save_master_checklist(data: list[dict[str, Any]], path: str = JSON_PATH) -> 
 def _room_payload(project: str, building: str, room: str) -> dict[str, Any]:
     checklist_items = _build_room_items(project, building, room)
     room_saved = room_checklist(project, building, room, checklist_items)
-    ui_items = [
-        f"Capture {item['name']} ({item['count']} file{'s' if item['count'] != 1 else ''})"
-        for item in checklist_items
-    ]
+    room_type = _infer_room_type(building=building, room=room)
+    room_type_label = room_type.replace("_", " ").title()
+
+    ui_items = _room_type_items(room_type)
     return {
-        "title": f"Inspection Checklist - {room}",
+        "title": f"{room_type_label} Checklist - {room}",
         "items": ui_items,
+        "room_type": room_type,
         "storage": {"project": project, "building": building, "room": room},
         "generated": {"path": room_saved, "checklist": checklist_items},
     }
@@ -146,9 +229,9 @@ def get_checklist():
 
 @router.get("/checklist/room")
 def get_room_checklist(
-    project: str = Query("HighSchool_Renovation"),
-    building: str = Query("Main_Building"),
-    room: str = Query("Room_101"),
+    project: str = Query("SingleFamily_Home"),
+    building: str = Query("Main_House"),
+    room: str = Query("Exterior"),
 ):
     return _room_payload(project=project, building=building, room=room)
 
@@ -158,8 +241,8 @@ def get_room_sequence(
     project: str | None = Query(default=None),
     building: str | None = Query(default=None),
 ):
-    if project is None and "HighSchool_Renovation" in DUMMY_DATA:
-        project = "HighSchool_Renovation"
+    if project is None and "SingleFamily_Home" in DUMMY_DATA:
+        project = "SingleFamily_Home"
 
     rooms = _room_sequence()
     if project:

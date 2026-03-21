@@ -316,7 +316,7 @@ const FRAME_INTERVAL = 500;
 const TRACK_MAX_DIST = 90;
 const TRACK_MAX_MISSED = 5;
 const SMOOTH_ALPHA = 0.45;
-const storageTarget = { project: "HighSchool_Renovation", building: "Main_Building", room: "Room_101" };
+const storageTarget = { project: "SingleFamily_Home", building: "Main_House", room: "Exterior" };
 let selectedRetakeFilename = null;
 let roomSequence = [];
 let currentRoomIndex = -1;
@@ -331,7 +331,7 @@ function syncCurrentRoomIndex() {
 
 async function loadRoomSequence() {
   try {
-    const res = await fetch(`${API}/api/checklist/sequence?project=${encodeURIComponent("HighSchool_Renovation")}`, { cache: "no-store" });
+    const res = await fetch(`${API}/api/checklist/sequence?project=${encodeURIComponent("SingleFamily_Home")}`, { cache: "no-store" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
     const payload = await res.json();
