@@ -21,6 +21,9 @@ except Exception:
     list_files = None
     save_file = None
 
+if not Path(BASE_DIR).is_absolute():
+    BASE_DIR = str((Path(__file__).resolve().parent.parent / BASE_DIR).resolve())
+
 try:
     from Core.User.checklist import router as checklist_router
 except Exception:
@@ -261,6 +264,11 @@ def detect_red(image_bytes: bytes, min_area: int = 300) -> dict:
 
 @app.get("/health")
 def health():
+    return {"ok": True}
+
+
+@app.get("/api/health")
+def api_health():
     return {"ok": True}
 
 
