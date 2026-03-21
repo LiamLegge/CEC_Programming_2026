@@ -5,9 +5,14 @@
   "checklist": [
     {
       "name": "photos",
-      "completed": false,
-      "count": 0,
-      "files": []
+      "completed": true,
+      "count": 4,
+      "files": [
+        "7832dff7-bccf-4221-a869-aa0ab2d06e72.png",
+        "9e1b96e9-bc13-487a-96de-f7bf474120ec.jpg",
+        "demo-outlet.jpg",
+        "SMOKE_2026-03-21_14-34-00.jpg"
+      ]
     },
     {
       "name": "drawings",

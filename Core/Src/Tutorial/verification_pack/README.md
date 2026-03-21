@@ -40,3 +40,7 @@ Exam policy included
 
 POC scoring note
 - With 3 questions and 75% threshold, trainee must get 3/3 to pass.
+
+Attribution
+- This verification pack was produced with team-led requirements and targeted AI assistance.
+- AI helped draft initial rubric/keyword structures and sample cases; the team then reviewed and adjusted wording, constraints, and integration expectations for the project.

@@ -2,19 +2,26 @@ FROM python:3.12-slim
 
 WORKDIR /app
 
-COPY server/requirements.txt /app/requirements.txt
-RUN pip install --no-cache-dir -r requirements.txt
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    DATA_DIR=/app/data
 
-# Install minimal OpenCV system deps
+# Minimal system dependencies required by OpenCV
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    libgl1 libglib2.0-0 && \
+    libgl1 libglib2.0-0 openssl && \
     rm -rf /var/lib/apt/lists/*
 
-COPY server/ /app/server/
-COPY web/    /app/web/
+COPY server/requirements.txt /app/requirements.txt
+RUN pip install --no-cache-dir -r /app/requirements.txt
 
-ENV DATA_DIR=/app/data
+COPY server/ /app/server/
+COPY Core/ /app/Core/
+COPY Storage/ /app/Storage/
+COPY data/ /app/data/
+COPY Core/Src/Frontend/ /app/web/
+COPY server/entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
 
 EXPOSE 8000
 
-CMD ["uvicorn", "server.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["/entrypoint.sh"]

@@ -1,8 +1,10 @@
 import json
 import os
+from datetime import datetime
 from typing import Any
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, HTTPException, Query
+from pydantic import BaseModel
 
 router = APIRouter(prefix="/api", tags=["Checklist"])
 
@@ -105,11 +107,157 @@ ROOM_TYPE_CHECKLISTS: dict[str, list[str]] = {
 }
 
 
+class ChecklistMethodItem(BaseModel):
+    id: str | None = None
+    text: str
+    methodology: str = ""
+    requires_measurement: bool = False
+    measurement_prompt: str = ""
+    measurement_unit: str = ""
+
+
+class RoomChecklistMethodPayload(BaseModel):
+    project: str
+    building: str
+    room: str
+    title: str | None = None
+    items: list[ChecklistMethodItem]
+
+
 def _save_json(path: str, payload: Any) -> str:
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
         json.dump(payload, f, indent=2)
     return path
+
+
+def _safe_name(value: str, fallback: str) -> str:
+    cleaned = "".join(ch if ch.isalnum() or ch in {"-", "_", " ", "."} else "_" for ch in (value or "").strip())
+    cleaned = cleaned.strip(" ._")
+    return cleaned or fallback
+
+
+def _room_dir(project: str, building: str, room: str) -> str:
+    project_name = _safe_name(project, "Project")
+    building_name = _safe_name(building, "BuildingA")
+    room_name = _safe_name(room, "Room1")
+    return os.path.join(BASE_DIR, project_name, building_name, room_name)
+
+
+def _room_checklist_path(project: str, building: str, room: str) -> str:
+    return os.path.join(_room_dir(project, building, room), "checklist.json")
+
+
+def _normalize_methodology_items(raw_items: Any) -> list[dict[str, Any]]:
+    normalized: list[dict[str, Any]] = []
+    if not isinstance(raw_items, list):
+        return normalized
+
+    for index, item in enumerate(raw_items):
+        if isinstance(item, str):
+            text = item.strip()
+            if not text:
+                continue
+            normalized.append(
+                {
+                    "id": f"item_{index + 1}",
+                    "text": text,
+                    "methodology": "",
+                    "requires_measurement": False,
+                    "measurement_prompt": "",
+                    "measurement_unit": "",
+                }
+            )
+            continue
+
+        if not isinstance(item, dict):
+            continue
+
+        text = str(item.get("text") or item.get("label") or "").strip()
+        if not text:
+            continue
+
+        item_id = str(item.get("id") or f"item_{index + 1}").strip() or f"item_{index + 1}"
+        methodology = str(item.get("methodology") or "").strip()
+        requires_measurement = bool(item.get("requires_measurement") or item.get("requiresMeasurement") or False)
+        measurement_prompt = str(item.get("measurement_prompt") or item.get("measurementPrompt") or "").strip()
+        measurement_unit = str(item.get("measurement_unit") or item.get("measurementUnit") or "").strip()
+
+        normalized.append(
+            {
+                "id": item_id,
+                "text": text,
+                "methodology": methodology,
+                "requires_measurement": requires_measurement,
+                "measurement_prompt": measurement_prompt,
+                "measurement_unit": measurement_unit,
+            }
+        )
+
+    return normalized
+
+
+def _read_room_methodology(project: str, building: str, room: str) -> dict[str, Any] | None:
+    path = _room_checklist_path(project, building, room)
+    if not os.path.isfile(path):
+        return None
+
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            payload = json.load(f)
+    except Exception:
+        return None
+
+    items = _normalize_methodology_items(payload.get("items"))
+    if not items:
+        return None
+
+    title = str(payload.get("title") or "").strip()
+    if not title:
+        room_type = _infer_room_type(building=building, room=room)
+        title = f"{room_type.replace('_', ' ').title()} Checklist - {room}"
+
+    return {
+        "title": title,
+        "items": items,
+        "saved_at": payload.get("saved_at"),
+        "source": "custom",
+    }
+
+
+def _default_methodology(project: str, building: str, room: str) -> dict[str, Any]:
+    room_type = _infer_room_type(building=building, room=room)
+    room_type_label = room_type.replace("_", " ").title()
+    default_items = _room_type_items(room_type)
+    items = [
+        {
+            "id": f"item_{index + 1}",
+            "text": text,
+            "methodology": "",
+            "requires_measurement": False,
+            "measurement_prompt": "",
+            "measurement_unit": "",
+        }
+        for index, text in enumerate(default_items)
+    ]
+    return {
+        "title": f"{room_type_label} Checklist - {room}",
+        "items": items,
+        "source": "default",
+    }
+
+
+def _save_room_methodology(project: str, building: str, room: str, title: str, items: list[dict[str, Any]]) -> str:
+    path = _room_checklist_path(project, building, room)
+    payload = {
+        "project": _safe_name(project, "Project"),
+        "building": _safe_name(building, "BuildingA"),
+        "room": _safe_name(room, "Room1"),
+        "title": title,
+        "items": items,
+        "saved_at": datetime.utcnow().isoformat() + "Z",
+    }
+    return _save_json(path, payload)
 
 
 def room_checklist(
@@ -119,7 +267,7 @@ def room_checklist(
     checklist_items: list[dict[str, Any]],
     base_dir: str = BASE_DIR,
 ) -> str:
-    room_json_path = os.path.join(base_dir, project, building, room, "checklist.json")
+    room_json_path = os.path.join(base_dir, project, building, room, "generated_checklist.json")
     payload = {
         "project": project,
         "building": building,
@@ -207,18 +355,15 @@ def save_master_checklist(data: list[dict[str, Any]], path: str = JSON_PATH) -> 
 
 
 def _room_payload(project: str, building: str, room: str) -> dict[str, Any]:
+    methodology = _read_room_methodology(project, building, room) or _default_methodology(project, building, room)
     checklist_items = _build_room_items(project, building, room)
-    room_saved = room_checklist(project, building, room, checklist_items)
-    room_type = _infer_room_type(building=building, room=room)
-    room_type_label = room_type.replace("_", " ").title()
-
-    ui_items = _room_type_items(room_type)
     return {
-        "title": f"{room_type_label} Checklist - {room}",
-        "items": ui_items,
-        "room_type": room_type,
+        "title": methodology["title"],
+        "items": methodology["items"],
+        "source": methodology.get("source", "default"),
+        "room_type": _infer_room_type(building=building, room=room),
         "storage": {"project": project, "building": building, "room": room},
-        "generated": {"path": room_saved, "checklist": checklist_items},
+        "generated": {"checklist": checklist_items},
     }
 
 
@@ -236,6 +381,34 @@ def get_room_checklist(
     room: str = Query("Exterior"),
 ):
     return _room_payload(project=project, building=building, room=room)
+
+
+@router.post("/checklist/room")
+def save_room_checklist(payload: RoomChecklistMethodPayload):
+    project = _safe_name(payload.project, "Project")
+    building = _safe_name(payload.building, "BuildingA")
+    room = _safe_name(payload.room, "Room1")
+
+    normalized_items = _normalize_methodology_items([item.model_dump() for item in payload.items])
+    if not normalized_items:
+        raise HTTPException(status_code=400, detail="At least one valid checklist item is required")
+
+    title = str(payload.title or "").strip()
+    if not title:
+        room_type = _infer_room_type(building=building, room=room)
+        title = f"{room_type.replace('_', ' ').title()} Checklist - {room}"
+
+    saved_path = _save_room_methodology(project, building, room, title, normalized_items)
+
+    return {
+        "ok": True,
+        "saved_to": saved_path,
+        "project": project,
+        "building": building,
+        "room": room,
+        "title": title,
+        "count": len(normalized_items),
+    }
 
 
 @router.get("/checklist/sequence")

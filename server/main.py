@@ -7,7 +7,12 @@ import tempfile
 from datetime import datetime
 from pathlib import Path
 
-import cv2
+try:
+    import cv2
+    _cv2_import_error = ""
+except Exception as _cv2_exc:
+    cv2 = None
+    _cv2_import_error = str(_cv2_exc)
 import numpy as np
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -283,6 +288,8 @@ def _find_project_file(project: str, room: str, filename: str, building: str | N
 
 
 # ── Red-wire detection via HSV colour filtering ────────────────────────────
+# AI-assisted note: this CV pipeline started from an AI-generated draft and was
+# then tuned in-project (thresholding/morphology/shape merge) to fit demo data.
 
 def detect_red(image_bytes: bytes, min_area: int = 300) -> dict:
     """
@@ -294,6 +301,9 @@ def detect_red(image_bytes: bytes, min_area: int = 300) -> dict:
             - bboxes: list of {x, y, w, h} for compatibility with older clients
             - annotated_b64: base64 JPEG of the image with contours drawn
     """
+    if cv2 is None:
+        raise RuntimeError(f"OpenCV unavailable: {_cv2_import_error or 'cv2 import failed'}")
+
     arr = np.frombuffer(image_bytes, dtype=np.uint8)
     img = cv2.imdecode(arr, cv2.IMREAD_COLOR)
     if img is None:
@@ -550,9 +560,14 @@ async def detect_red_wire(image: UploadFile = File(...)):
     Accept an image, run red-wire detection, return results + annotated image.
     No session required — useful for live AR preview.
     """
+    if cv2 is None:
+        raise HTTPException(status_code=503, detail=f"Detector unavailable: {_cv2_import_error or 'cv2 import failed'}")
+
     data = await image.read()
     try:
         result = detect_red(data)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     return result
@@ -565,6 +580,11 @@ async def capture_screen(
     building: str = Form("BuildingA"),
     room: str = Form("Room1"),
     photo_label: str = Form("PICTURE"),
+    checklist_item_id: str | None = Form(None),
+    checklist_item_text: str | None = Form(None),
+    measurement_value: str | None = Form(None),
+    measurement_unit: str | None = Form(None),
+    measurement_note: str | None = Form(None),
 ):
     """Capture current frame and store it via Core/User/files.py storage structure."""
     ext = Path(image.filename or "capture.jpg").suffix.lower()
@@ -591,6 +611,20 @@ async def capture_screen(
 
         target_path.write_bytes(data)
 
+        capture_metadata = {
+            "captured_at": datetime.utcnow().isoformat() + "Z",
+            "checklist_item_id": (checklist_item_id or "").strip() or None,
+            "checklist_item_text": (checklist_item_text or "").strip() or None,
+            "measurement": {
+                "value": (measurement_value or "").strip() or None,
+                "unit": (measurement_unit or "").strip() or None,
+                "note": (measurement_note or "").strip() or None,
+            },
+        }
+
+        metadata_path = target_path.with_suffix(target_path.suffix + ".meta.json")
+        metadata_path.write_text(json.dumps(capture_metadata, indent=2), encoding="utf-8")
+
         result = {
             "status": "success",
             "original_filename": image.filename or f"capture{ext}",
@@ -600,6 +634,8 @@ async def capture_screen(
             "room": room,
             "category": "photos",
             "path": str(target_path),
+            "metadata_path": str(metadata_path),
+            "metadata": capture_metadata,
         }
     except HTTPException:
         raise
@@ -627,6 +663,8 @@ def list_room_photos(
         raise HTTPException(status_code=500, detail="Storage module unavailable")
 
     files = list_files(project, building, room, "photos")
+    allowed_ext = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
+    files = [name for name in files if Path(name).suffix.lower() in allowed_ext]
     photos = [
         {
             "filename": filename,
