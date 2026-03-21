@@ -17,7 +17,7 @@ RULES = [
         required_groups={
             "en": [
                 ["smoke alarm", "smoke detector"],
-                ["every dwelling unit", "all dwelling units", "each unit", "every home unit", "every dwelling", "each dwelling"],
+                ["each house", "every home", "every dwelling unit", "all dwelling units", "each unit", "every home unit", "every dwelling", "each dwelling"],
                 ["each storey", "every storey", "each floor", "every floor", "every room", "each room"],
             ],
             "fr": [

@@ -8,13 +8,13 @@ from fastapi.middleware.cors import CORSMiddleware
 BASE_DIR = str((Path(__file__).resolve().parents[2] / "Storage").resolve())
 
 PHOTO_EXTENSION = {
-    ".pdf": "pdf",
-    ".docx": "docx",
     ".jpeg": "jpeg",
     ".jpg": "jpg",
     ".png": "png",
 }
 DRAWINGS_EXTENSION = {
+    ".pdf": "pdf",
+    ".docx": "docx",
     ".dwg": "autocad",
     ".dxf": "autocad",
     ".rvt": "revit",
