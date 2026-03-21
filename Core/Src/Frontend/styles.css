@@ -318,6 +318,17 @@ h3 {
   margin: 8px 0;
 }
 
+.button-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(180px, 1fr));
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.button-list .menu-btn {
+  min-height: 54px;
+}
+
 label {
   display: flex;
   flex-direction: column;
@@ -332,6 +343,17 @@ button {
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 8px 10px;
+}
+
+textarea {
+  font: inherit;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: rgba(12, 18, 22, 0.72);
+  color: var(--ink);
+  width: 100%;
+  resize: vertical;
 }
 
 input,
@@ -390,6 +412,11 @@ button.ghost {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+}
+
+.button-list .menu-btn.active {
+  background: rgba(25, 177, 154, 0.35);
+  border-color: rgba(25, 177, 154, 0.8);
 }
 
 .files-viewer-hud {
@@ -487,7 +514,8 @@ button.ghost {
   }
 
   .menu-grid,
-  .menu-grid-2 {
+  .menu-grid-2,
+  .button-list {
     grid-template-columns: 1fr;
   }
 

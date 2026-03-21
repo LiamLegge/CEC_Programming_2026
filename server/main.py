@@ -2,6 +2,7 @@ import base64
 import json
 import mimetypes
 import os
+import re
 import tempfile
 from datetime import datetime
 from pathlib import Path
@@ -204,6 +205,12 @@ def _project_path(project: str) -> Path:
     return path
 
 
+def _safe_name(value: str, fallback: str) -> str:
+    cleaned = re.sub(r"[^A-Za-z0-9_. -]+", "_", (value or "").strip())
+    cleaned = cleaned.strip(" ._")
+    return cleaned or fallback
+
+
 def _project_buildings(project: str) -> list[str]:
     path = _project_path(project)
     if not path.exists() or not path.is_dir():
@@ -211,10 +218,13 @@ def _project_buildings(project: str) -> list[str]:
     return sorted([p.name for p in path.iterdir() if p.is_dir()])
 
 
-def _project_rooms(project: str) -> list[str]:
+def _project_rooms(project: str, building: str | None = None) -> list[str]:
     rooms: set[str] = set()
-    for building in _project_buildings(project):
-        building_path = (_project_path(project) / building).resolve()
+    building_names = [building] if building else _project_buildings(project)
+    for building_name in building_names:
+        if not building_name:
+            continue
+        building_path = (_project_path(project) / building_name).resolve()
         if not str(building_path).startswith(str(_project_path(project))):
             continue
         for room_dir in building_path.iterdir() if building_path.exists() else []:
@@ -223,10 +233,13 @@ def _project_rooms(project: str) -> list[str]:
     return sorted(rooms)
 
 
-def _list_project_files(project: str, room: str) -> list[str]:
+def _list_project_files(project: str, room: str, building: str | None = None) -> list[str]:
     files: set[str] = set()
-    for building in _project_buildings(project):
-        room_path = (_project_path(project) / building / room).resolve()
+    building_names = [building] if building else _project_buildings(project)
+    for building_name in building_names:
+        if not building_name:
+            continue
+        room_path = (_project_path(project) / building_name / room).resolve()
         if not str(room_path).startswith(str(_project_path(project))):
             continue
         if not room_path.exists() or not room_path.is_dir():
@@ -242,12 +255,16 @@ def _list_project_files(project: str, room: str) -> list[str]:
     return sorted(files)
 
 
-def _find_project_file(project: str, room: str, filename: str) -> Path | None:
+def _find_project_file(project: str, room: str, filename: str, building: str | None = None) -> Path | None:
     safe_name = Path(filename).name
     project_root = _project_path(project)
 
-    for building in _project_buildings(project):
-        room_path = (project_root / building / room).resolve()
+    building_names = [building] if building else _project_buildings(project)
+
+    for building_name in building_names:
+        if not building_name:
+            continue
+        room_path = (project_root / building_name / room).resolve()
         if not str(room_path).startswith(str(project_root)):
             continue
         if not room_path.exists() or not room_path.is_dir():
@@ -387,29 +404,127 @@ def api_create_project(payload: ProjectCreatePayload):
     return {"ok": True, "name": safe_name, "path": str(path)}
 
 
+@app.post("/api/projects/setup")
+async def api_setup_project(
+    name: str = Form(...),
+    building: str = Form("BuildingA"),
+    rooms: str = Form("[]"),
+    checklists: str = Form("{}"),
+    blueprint: UploadFile | None = File(None),
+):
+    project_name = _safe_name(name, "Project")
+    building_name = _safe_name(building, "BuildingA")
+
+    try:
+        rooms_raw = json.loads(rooms)
+    except json.JSONDecodeError as exc:
+        raise HTTPException(status_code=400, detail=f"Invalid rooms JSON: {exc}") from exc
+
+    if not isinstance(rooms_raw, list):
+        raise HTTPException(status_code=400, detail="rooms must be a JSON array")
+
+    normalized_rooms: list[str] = []
+    seen: set[str] = set()
+    for room in rooms_raw:
+        if not isinstance(room, str):
+            continue
+        room_name = _safe_name(room, "")
+        if not room_name:
+            continue
+        room_key = room_name.lower()
+        if room_key in seen:
+            continue
+        seen.add(room_key)
+        normalized_rooms.append(room_name)
+
+    if not normalized_rooms:
+        raise HTTPException(status_code=400, detail="At least one valid room is required")
+
+    try:
+        checklist_map = json.loads(checklists)
+    except json.JSONDecodeError as exc:
+        raise HTTPException(status_code=400, detail=f"Invalid checklists JSON: {exc}") from exc
+
+    if not isinstance(checklist_map, dict):
+        raise HTTPException(status_code=400, detail="checklists must be a JSON object")
+
+    project_root = _project_path(project_name)
+    created_project = not project_root.exists()
+    building_root = (project_root / building_name).resolve()
+    if not str(building_root).startswith(str(project_root)):
+        raise HTTPException(status_code=400, detail="Invalid building path")
+    building_root.mkdir(parents=True, exist_ok=True)
+
+    if blueprint and blueprint.filename:
+        ext = Path(blueprint.filename).suffix or ".bin"
+        file_label = _safe_name(Path(blueprint.filename).stem, "blueprint")
+        blueprints_dir = (building_root / "Blueprint").resolve()
+        if not str(blueprints_dir).startswith(str(project_root)):
+            raise HTTPException(status_code=400, detail="Invalid blueprint path")
+        blueprints_dir.mkdir(parents=True, exist_ok=True)
+
+        target_path = (blueprints_dir / f"{file_label}{ext}").resolve()
+        if not str(target_path).startswith(str(project_root)):
+            raise HTTPException(status_code=400, detail="Invalid blueprint filename")
+        target_path.write_bytes(await blueprint.read())
+
+    checklist_summary = {}
+    for room_name in normalized_rooms:
+        room_root = (building_root / room_name).resolve()
+        if not str(room_root).startswith(str(project_root)):
+            raise HTTPException(status_code=400, detail="Invalid room path")
+        room_root.mkdir(parents=True, exist_ok=True)
+
+        checks = checklist_map.get(room_name)
+        if checks is None:
+            checks = checklist_map.get(room_name.lower())
+        if checks is None:
+            checks = []
+        if not isinstance(checks, list):
+            checks = [checks]
+
+        normalized_checks = [str(item).strip() for item in checks if str(item).strip()]
+        checklist_summary[room_name] = len(normalized_checks)
+
+        checklist_file = (room_root / "checklist.json").resolve()
+        if not str(checklist_file).startswith(str(project_root)):
+            raise HTTPException(status_code=400, detail="Invalid checklist path")
+        checklist_file.write_text(json.dumps({"items": normalized_checks}, indent=2), encoding="utf-8")
+
+    return {
+        "ok": True,
+        "project": project_name,
+        "createdProject": created_project,
+        "building": building_name,
+        "rooms": normalized_rooms,
+        "checklists": checklist_summary,
+        "blueprintSaved": bool(blueprint and blueprint.filename),
+    }
+
+
 @app.get("/api/projects/{project}/buildings")
 def api_list_buildings(project: str):
     return {"buildings": _project_buildings(project)}
 
 
 @app.get("/api/projects/{project}/rooms")
-def api_list_rooms(project: str):
-    return {"rooms": _project_rooms(project)}
+def api_list_rooms(project: str, building: str | None = None):
+    return {"rooms": _project_rooms(project, building)}
 
 
 @app.get("/api/files")
-def api_list_files(project: str, room: str):
+def api_list_files(project: str, room: str, building: str | None = None):
     if not project or not room:
         raise HTTPException(status_code=400, detail="project and room are required")
-    return {"files": _list_project_files(project, room)}
+    return {"files": _list_project_files(project, room, building)}
 
 
 @app.get("/api/files/open")
-def api_open_file(project: str, room: str, filename: str):
+def api_open_file(project: str, room: str, filename: str, building: str | None = None):
     if not project or not room or not filename:
         raise HTTPException(status_code=400, detail="project, room, and filename are required")
 
-    target = _find_project_file(project, room, filename)
+    target = _find_project_file(project, room, filename, building)
     if target is None:
         raise HTTPException(status_code=404, detail="File not found")
 
@@ -417,11 +532,11 @@ def api_open_file(project: str, room: str, filename: str):
 
 
 @app.get("/api/files/view")
-def api_view_file(project: str, room: str, filename: str):
+def api_view_file(project: str, room: str, filename: str, building: str | None = None):
     if not project or not room or not filename:
         raise HTTPException(status_code=400, detail="project, room, and filename are required")
 
-    target = _find_project_file(project, room, filename)
+    target = _find_project_file(project, room, filename, building)
     if target is None:
         raise HTTPException(status_code=404, detail="File not found")
 

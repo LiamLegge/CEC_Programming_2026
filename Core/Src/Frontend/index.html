@@ -26,76 +26,103 @@
 
       <article class="screen active" id="screen-main-menu">
         <h3>Main menu</h3>
-        <div class="menu-grid">
-          <button id="btn-main-scan" class="menu-btn">Scan</button>
-          <button id="btn-main-files" class="menu-btn">Files</button>
+        <div class="menu-grid menu-grid-2">
+          <button id="btn-main-project" class="menu-btn">Project</button>
           <button id="btn-main-tutorial" class="menu-btn">Tutorial</button>
         </div>
       </article>
 
-      <article class="screen" id="screen-files-menu">
-        <h3>Files menu</h3>
+      <article class="screen" id="screen-project-select">
+        <h3>Project</h3>
         <div class="menu-grid menu-grid-2">
-          <button id="btn-files-view-menu" class="menu-btn">View files</button>
-          <button id="btn-files-add-menu" class="menu-btn">Add project</button>
+          <button id="btn-project-existing" class="menu-btn">Existing project</button>
+          <button id="btn-project-add" class="menu-btn">Add project</button>
         </div>
         <div class="row">
-          <button id="btn-files-back-main" class="ghost">Back to main menu</button>
+          <button id="btn-project-back-main" class="ghost">Back to main menu</button>
         </div>
+        <p id="project-select-result" class="result"></p>
       </article>
 
-      <article class="screen" id="screen-scan-project">
-        <h3>Scan - Pick project</h3>
+      <article class="screen" id="screen-project-existing">
+        <h3>Existing Project</h3>
+        <div id="project-buttons" class="button-list"></div>
         <div class="row">
-          <button id="btn-scan-back-main" class="ghost">Back to main menu</button>
-          <select id="scan-project-select"></select>
+          <button id="btn-existing-back-project" class="ghost">Back</button>
           <button id="btn-load-projects" class="ghost">Reload projects</button>
-          <button id="btn-to-room" class="primary">Continue to pick room</button>
         </div>
-        <p id="scan-project-result" class="result"></p>
       </article>
 
-      <article class="screen" id="screen-scan-room">
-        <h3>Scan - Pick room</h3>
+      <article class="screen" id="screen-project-add">
+        <h3>Add project</h3>
         <div class="row">
-          <select id="scan-room-select"></select>
-          <button id="btn-load-rooms" class="ghost">Reload rooms</button>
-          <button id="btn-to-run-scan" class="primary">Continue to run</button>
+          <input id="new-project-name" type="text" placeholder="Project name" />
+          <input id="new-building-name" type="text" placeholder="Building name (optional, default BuildingA)" />
         </div>
-        <p id="scan-room-result" class="result"></p>
+        <div class="row">
+          <label>Blueprint file
+            <input id="new-project-blueprint" type="file" accept=".pdf,.png,.jpg,.jpeg,.dwg,.dxf" />
+          </label>
+        </div>
+        <div class="row">
+          <label style="width:100%">Rooms (one per line)
+            <textarea id="new-project-rooms" rows="4" placeholder="Room1&#10;Room2&#10;Room3"></textarea>
+          </label>
+        </div>
+        <div class="row">
+          <label style="width:100%">Checklist JSON per room
+            <textarea id="new-project-checklists" rows="6" placeholder='{"Room1":["item 1","item 2"],"Room2":["item A"]}'></textarea>
+          </label>
+        </div>
+        <div class="row">
+          <button id="btn-add-project" class="primary">Create project setup</button>
+        </div>
+        <div class="row">
+          <button id="btn-add-back-project" class="ghost">Back</button>
+        </div>
+        <p id="add-project-result" class="result"></p>
       </article>
 
-      <article class="screen" id="screen-scan-run">
-        <h3>Run scan program</h3>
+      <article class="screen" id="screen-building-select">
+        <h3>Project - Pick building</h3>
+        <div id="building-buttons" class="button-list"></div>
+        <div class="row">
+          <button id="btn-building-back-project" class="ghost">Back to project</button>
+          <button id="btn-load-buildings" class="ghost">Reload buildings</button>
+        </div>
+        <p id="building-select-result" class="result"></p>
+      </article>
+
+      <article class="screen" id="screen-project-branch">
+        <h3>Project - Choose flow</h3>
+        <div class="menu-grid menu-grid-2">
+          <button id="btn-project-scan" class="menu-btn">Scan</button>
+          <button id="btn-project-files" class="menu-btn">Files</button>
+        </div>
+        <div class="row">
+          <button id="btn-branch-back-building" class="ghost">Back to building</button>
+        </div>
+      </article>
+
+      <article class="screen" id="screen-scan-program">
+        <h3>Scan - Run scan program</h3>
+        <div class="row">
+          <button id="btn-scan-back-branch" class="ghost">Back to project flow</button>
+        </div>
         <button id="btn-run-scan" class="primary">Run program</button>
         <div id="scan-run-box" class="program-box">Waiting...</div>
       </article>
 
-      <article class="screen" id="screen-files-view">
-        <h3>Files - View files</h3>
-        <div class="form-grid">
-          <label>Project
-            <select id="files-project-select"></select>
-          </label>
-          <label>Room
-            <select id="files-room-select"></select>
-          </label>
-        </div>
+      <article class="screen" id="screen-files-room">
+        <h3>Files - Pick room</h3>
+        <div id="room-buttons" class="button-list"></div>
         <div class="row">
-          <button id="btn-files-view-back-menu" class="ghost">Back to files menu</button>
+          <button id="btn-files-back-branch" class="ghost">Back to project flow</button>
+          <button id="btn-load-rooms" class="ghost">Reload rooms</button>
           <button id="btn-files-refresh" class="primary">View files</button>
         </div>
+        <p id="files-room-result" class="result"></p>
         <ul id="files-list" class="list"></ul>
-      </article>
-
-      <article class="screen" id="screen-files-add-project">
-        <h3>Files - Add project</h3>
-        <div class="row">
-          <button id="btn-files-add-back-menu" class="ghost">Back to files menu</button>
-          <input id="new-project-name" type="text" placeholder="Project name" />
-          <button id="btn-add-project" class="primary">Add project</button>
-        </div>
-        <p id="add-project-result" class="result"></p>
       </article>
 
       <article class="screen" id="screen-tutorial-program">

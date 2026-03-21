@@ -2,6 +2,7 @@ const API_BASE = window.localStorage.getItem("cec_api_base") || "http://127.0.0.
 
 const state = {
   selectedProject: "",
+  selectedBuilding: "",
   selectedRoom: "",
   projects: [],
   buildings: [],
@@ -18,12 +19,13 @@ const state = {
 
 const screens = {
   "main-menu": "screen-main-menu",
-  "files-menu": "screen-files-menu",
-  "scan-project": "screen-scan-project",
-  "scan-room": "screen-scan-room",
-  "scan-run": "screen-scan-run",
-  "files-view": "screen-files-view",
-  "files-add-project": "screen-files-add-project",
+  "project-select": "screen-project-select",
+  "project-existing": "screen-project-existing",
+  "project-add": "screen-project-add",
+  "building-select": "screen-building-select",
+  "project-branch": "screen-project-branch",
+  "scan-program": "screen-scan-program",
+  "files-room": "screen-files-room",
   "tutorial-program": "screen-tutorial-program"
 };
 
@@ -34,31 +36,38 @@ const el = {
   cameraBg: document.getElementById("camera-bg"),
   btnHome: document.getElementById("btn-home"),
 
-  btnMainScan: document.getElementById("btn-main-scan"),
-  btnMainFiles: document.getElementById("btn-main-files"),
+  btnMainProject: document.getElementById("btn-main-project"),
   btnMainTutorial: document.getElementById("btn-main-tutorial"),
 
-  btnFilesViewMenu: document.getElementById("btn-files-view-menu"),
-  btnFilesAddMenu: document.getElementById("btn-files-add-menu"),
-  btnFilesBackMain: document.getElementById("btn-files-back-main"),
-
-  scanProjectSelect: document.getElementById("scan-project-select"),
-  btnScanBackMain: document.getElementById("btn-scan-back-main"),
+  btnProjectExisting: document.getElementById("btn-project-existing"),
+  btnProjectAdd: document.getElementById("btn-project-add"),
+  btnProjectBackMain: document.getElementById("btn-project-back-main"),
+  btnExistingBackProject: document.getElementById("btn-existing-back-project"),
+  btnAddBackProject: document.getElementById("btn-add-back-project"),
+  projectButtons: document.getElementById("project-buttons"),
   btnLoadProjects: document.getElementById("btn-load-projects"),
-  btnToRoom: document.getElementById("btn-to-room"),
-  scanProjectResult: document.getElementById("scan-project-result"),
+  projectSelectResult: document.getElementById("project-select-result"),
 
-  scanRoomSelect: document.getElementById("scan-room-select"),
+  buildingButtons: document.getElementById("building-buttons"),
+  btnBuildingBackProject: document.getElementById("btn-building-back-project"),
+  btnLoadBuildings: document.getElementById("btn-load-buildings"),
+  buildingSelectResult: document.getElementById("building-select-result"),
+
+  btnProjectScan: document.getElementById("btn-project-scan"),
+  btnProjectFiles: document.getElementById("btn-project-files"),
+  btnBranchBackBuilding: document.getElementById("btn-branch-back-building"),
+
+  btnScanBackBranch: document.getElementById("btn-scan-back-branch"),
+
+  btnFilesBackBranch: document.getElementById("btn-files-back-branch"),
+  filesRoomSelect: document.getElementById("files-room-select"),
+  roomButtons: document.getElementById("room-buttons"),
   btnLoadRooms: document.getElementById("btn-load-rooms"),
-  btnToRunScan: document.getElementById("btn-to-run-scan"),
-  scanRoomResult: document.getElementById("scan-room-result"),
+  filesRoomResult: document.getElementById("files-room-result"),
 
   btnRunScan: document.getElementById("btn-run-scan"),
   scanRunBox: document.getElementById("scan-run-box"),
 
-  filesProjectSelect: document.getElementById("files-project-select"),
-  filesRoomSelect: document.getElementById("files-room-select"),
-  btnFilesViewBackMenu: document.getElementById("btn-files-view-back-menu"),
   btnFilesRefresh: document.getElementById("btn-files-refresh"),
   filesList: document.getElementById("files-list"),
   filesViewerHud: document.getElementById("files-viewer-hud"),
@@ -69,7 +78,10 @@ const el = {
   btnFilesViewerClose: document.getElementById("btn-files-viewer-close"),
 
   newProjectName: document.getElementById("new-project-name"),
-  btnFilesAddBackMenu: document.getElementById("btn-files-add-back-menu"),
+  newBuildingName: document.getElementById("new-building-name"),
+  newProjectBlueprint: document.getElementById("new-project-blueprint"),
+  newProjectRooms: document.getElementById("new-project-rooms"),
+  newProjectChecklists: document.getElementById("new-project-checklists"),
   btnAddProject: document.getElementById("btn-add-project"),
   addProjectResult: document.getElementById("add-project-result"),
 
@@ -145,27 +157,32 @@ const api = {
       body: JSON.stringify({ name })
     });
   },
+  async setupProject(formData) {
+    return request("/api/projects/setup", {
+      method: "POST",
+      body: formData
+    });
+  },
   async listBuildings(projectId) {
     return request(`/api/projects/${encodeURIComponent(projectId)}/buildings`, { method: "GET" });
   },
-  async listRooms(projectId) {
-    return request(`/api/projects/${encodeURIComponent(projectId)}/rooms`, { method: "GET" });
+  async listRooms(projectId, buildingId) {
+    const query = buildingId ? `?building=${encodeURIComponent(buildingId)}` : "";
+    return request(`/api/projects/${encodeURIComponent(projectId)}/rooms${query}`, { method: "GET" });
   },
-  async listFiles(projectId, roomId) {
+  async listFiles(projectId, buildingId, roomId) {
     return request(
-      `/api/files?project=${encodeURIComponent(projectId)}&room=${encodeURIComponent(roomId)}`,
+      `/api/files?project=${encodeURIComponent(projectId)}&building=${encodeURIComponent(buildingId)}&room=${encodeURIComponent(roomId)}`,
       { method: "GET" }
     );
   },
 };
 
 async function request(path, options) {
-  const headers = {
-    "Content-Type": "application/json",
-    ...(options.headers || {})
-  };
+  const headers = { ...(options.headers || {}) };
+  const isFormData = typeof FormData !== "undefined" && options.body instanceof FormData;
 
-  if (options.body && typeof options.body === "string") {
+  if (!isFormData) {
     headers["Content-Type"] = "application/json";
   }
 
@@ -203,23 +220,25 @@ function showScreen(key) {
 
   const titleByScreen = {
     "main-menu": "Main menu",
-    "files-menu": "Files menu",
-    "scan-project": "Scan - Pick project",
-    "scan-room": "Scan - Pick room",
-    "scan-run": "Run scan program",
-    "files-view": "Files - View files",
-    "files-add-project": "Files - Add project",
+    "project-select": "Project",
+    "project-existing": "Existing project",
+    "project-add": "Add project",
+    "building-select": "Project - Pick building",
+    "project-branch": "Project - Choose flow",
+    "scan-program": "Scan - Run scan program",
+    "files-room": "Files - Pick room",
     "tutorial-program": "Tutorial program"
   };
 
   const layerByScreen = {
     "main-menu": "Main menu",
-    "files-menu": "Files menu",
-    "scan-project": "Scan - Pick project",
-    "scan-room": "Scan - Pick room",
-    "scan-run": "Run scan program",
-    "files-view": "Files - View files",
-    "files-add-project": "Files - Add project",
+    "project-select": "Project",
+    "project-existing": "Existing project",
+    "project-add": "Add project",
+    "building-select": "Project - Pick building",
+    "project-branch": "Project - Choose flow",
+    "scan-program": "Scan - Run scan program",
+    "files-room": "Files - Pick room",
     "tutorial-program": "Tutorial program"
   };
 
@@ -586,14 +605,36 @@ async function initCameraBackground() {
     audio: false
   };
 
+  const fallbackCamera = {
+    video: {
+      facingMode: { ideal: "environment" },
+      width: { ideal: 1920 },
+      height: { ideal: 1080 }
+    },
+    audio: false
+  };
+
+  const anyCamera = { video: true, audio: false };
+
   try {
-    const stream = await navigator.mediaDevices.getUserMedia(strictBackCamera);
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia(strictBackCamera);
+      setCameraStatus("rear camera live");
+    } catch (strictError) {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia(fallbackCamera);
+        setCameraStatus("rear-preferred camera live");
+      } catch (fallbackError) {
+        stream = await navigator.mediaDevices.getUserMedia(anyCamera);
+        setCameraStatus("alternate camera live");
+      }
+    }
 
     el.cameraBg.srcObject = stream;
     await el.cameraBg.play();
-    setCameraStatus("rear camera live");
   } catch (error) {
-    setCameraStatus("rear camera unavailable or blocked");
+    setCameraStatus("camera unavailable or blocked");
   }
 }
 
@@ -604,6 +645,7 @@ function setResult(node, message, ok = true) {
 }
 
 function setOptions(select, values, placeholderText) {
+  if (!select) return;
   select.innerHTML = "";
 
   const placeholder = document.createElement("option");
@@ -619,34 +661,132 @@ function setOptions(select, values, placeholderText) {
   });
 }
 
+function renderProjectButtons() {
+  if (!el.projectButtons) return;
+  el.projectButtons.innerHTML = "";
+
+  if (!state.projects.length) {
+    const empty = document.createElement("p");
+    empty.className = "result";
+    empty.textContent = "No projects found.";
+    el.projectButtons.appendChild(empty);
+    return;
+  }
+
+  state.projects.forEach((projectName) => {
+    const button = document.createElement("button");
+    button.className = "menu-btn";
+    button.textContent = projectName;
+    button.addEventListener("click", () => {
+      state.selectedProject = projectName;
+      void refreshBuildingsForProject(projectName);
+      showScreen("building-select");
+    });
+    el.projectButtons.appendChild(button);
+  });
+}
+
+function renderBuildingButtons() {
+  if (!el.buildingButtons) return;
+  el.buildingButtons.innerHTML = "";
+
+  if (!state.buildings.length) {
+    const empty = document.createElement("p");
+    empty.className = "result";
+    empty.textContent = "No buildings found for this project.";
+    el.buildingButtons.appendChild(empty);
+    return;
+  }
+
+  state.buildings.forEach((buildingName) => {
+    const button = document.createElement("button");
+    button.className = "menu-btn";
+    button.textContent = buildingName;
+    button.addEventListener("click", () => {
+      state.selectedBuilding = buildingName;
+      state.selectedRoom = "";
+      showScreen("project-branch");
+    });
+    el.buildingButtons.appendChild(button);
+  });
+}
+
 async function refreshProjects() {
   try {
     const payload = await api.listProjects();
     state.projects = payload.projects || payload.data || payload || [];
-    setOptions(el.scanProjectSelect, state.projects, "Choose a project");
-    setOptions(el.filesProjectSelect, state.projects, "Choose a project");
-    setResult(el.scanProjectResult, `Loaded ${state.projects.length} project(s).`);
+    renderProjectButtons();
+    setResult(el.projectSelectResult, `Loaded ${state.projects.length} project(s).`);
+    setResult(el.addProjectResult, `Loaded ${state.projects.length} project(s).`);
   } catch (error) {
-    setResult(el.scanProjectResult, `Unable to load projects: ${error.message}`, false);
+    setResult(el.projectSelectResult, `Unable to load projects: ${error.message}`, false);
+    setResult(el.addProjectResult, `Unable to load projects: ${error.message}`, false);
   }
 }
 
-async function refreshRoomsForProject(projectValue) {
+async function refreshBuildingsForProject(projectValue) {
   if (!projectValue) {
-    setOptions(el.scanRoomSelect, [], "Choose a room");
-    setOptions(el.filesRoomSelect, [], "Choose a room");
+    state.buildings = [];
+    renderBuildingButtons();
     return;
   }
 
   try {
-    const payload = await api.listRooms(projectValue);
-    state.rooms = payload.rooms || payload.data || payload || [];
-    setOptions(el.scanRoomSelect, state.rooms, "Choose a room");
-    setOptions(el.filesRoomSelect, state.rooms, "Choose a room");
-    setResult(el.scanRoomResult, `Loaded ${state.rooms.length} room(s).`);
+    const payload = await api.listBuildings(projectValue);
+    state.buildings = payload.buildings || payload.data || payload || [];
+    renderBuildingButtons();
+    setResult(el.buildingSelectResult, `Loaded ${state.buildings.length} building(s).`);
   } catch (error) {
-    setResult(el.scanRoomResult, `Unable to load rooms: ${error.message}`, false);
+    setResult(el.buildingSelectResult, `Unable to load buildings: ${error.message}`, false);
   }
+}
+
+async function refreshRoomsForBuilding(projectValue, buildingValue) {
+  if (!projectValue || !buildingValue) {
+    state.rooms = [];
+    state.selectedRoom = "";
+    renderRoomButtons();
+    return;
+  }
+
+  try {
+    const payload = await api.listRooms(projectValue, buildingValue);
+    state.rooms = payload.rooms || payload.data || payload || [];
+    if (!state.rooms.includes(state.selectedRoom)) {
+      state.selectedRoom = state.rooms[0] || "";
+    }
+    renderRoomButtons();
+    setResult(el.filesRoomResult, `Loaded ${state.rooms.length} room(s).`);
+  } catch (error) {
+    setResult(el.filesRoomResult, `Unable to load rooms: ${error.message}`, false);
+  }
+}
+
+function renderRoomButtons() {
+  if (!el.roomButtons) return;
+  el.roomButtons.innerHTML = "";
+
+  if (!state.rooms.length) {
+    const empty = document.createElement("p");
+    empty.className = "result";
+    empty.textContent = "No rooms found for this building.";
+    el.roomButtons.appendChild(empty);
+    return;
+  }
+
+  state.rooms.forEach((roomName) => {
+    const button = document.createElement("button");
+    button.className = "menu-btn";
+    if (state.selectedRoom === roomName) {
+      button.classList.add("active");
+    }
+    button.textContent = roomName;
+    button.addEventListener("click", () => {
+      state.selectedRoom = roomName;
+      renderRoomButtons();
+    });
+    el.roomButtons.appendChild(button);
+  });
 }
 
 async function checkHealth() {
@@ -707,21 +847,13 @@ function openFilesViewer(fileName, fileUrl) {
   el.filesViewerFrame.src = fileUrl;
 }
 
-function launchScanner() {
-  window.location.href = "scanner.html";
-}
-
 function bindEvents() {
   el.btnHome.addEventListener("click", () => {
     showScreen("main-menu");
   });
 
-  el.btnMainScan.addEventListener("click", () => {
-    launchScanner();
-  });
-
-  el.btnMainFiles.addEventListener("click", () => {
-    showScreen("files-menu");
+  el.btnMainProject.addEventListener("click", () => {
+    showScreen("project-select");
   });
 
   el.btnMainTutorial.addEventListener("click", () => {
@@ -729,75 +861,82 @@ function bindEvents() {
     startTutorialFlow();
   });
 
-  el.btnFilesViewMenu.addEventListener("click", () => {
-    showScreen("files-view");
-  });
-
-  el.btnFilesAddMenu.addEventListener("click", () => {
-    showScreen("files-add-project");
-  });
-
-  el.btnFilesBackMain.addEventListener("click", () => {
+  el.btnProjectBackMain.addEventListener("click", () => {
     showScreen("main-menu");
   });
 
-  el.btnScanBackMain.addEventListener("click", () => {
-    showScreen("main-menu");
+  el.btnProjectExisting.addEventListener("click", async () => {
+    await refreshProjects();
+    showScreen("project-existing");
+  });
+
+  el.btnProjectAdd.addEventListener("click", () => {
+    showScreen("project-add");
+  });
+
+  el.btnExistingBackProject.addEventListener("click", () => {
+    showScreen("project-select");
+  });
+
+  el.btnAddBackProject.addEventListener("click", () => {
+    showScreen("project-select");
   });
 
   el.btnLoadProjects.addEventListener("click", refreshProjects);
 
-  el.btnToRoom.addEventListener("click", () => {
-    state.selectedProject = el.scanProjectSelect.value;
-    if (!state.selectedProject) {
-      setResult(el.scanProjectResult, "Pick a project before continuing.", false);
-      return;
-    }
-    refreshRoomsForProject(state.selectedProject);
-    showScreen("scan-room");
+  el.btnBuildingBackProject.addEventListener("click", () => {
+    showScreen("project-select");
   });
 
-  el.btnLoadRooms.addEventListener("click", () => {
-    state.selectedProject = el.scanProjectSelect.value || state.selectedProject;
-    refreshRoomsForProject(state.selectedProject);
+  el.btnLoadBuildings.addEventListener("click", () => {
+    refreshBuildingsForProject(state.selectedProject);
   });
 
-  el.btnToRunScan.addEventListener("click", () => {
-    state.selectedRoom = el.scanRoomSelect.value;
-    if (!state.selectedRoom) {
-      setResult(el.scanRoomResult, "Pick a room before continuing.", false);
-      return;
-    }
-    showScreen("scan-run");
+  el.btnBranchBackBuilding.addEventListener("click", () => {
+    showScreen("building-select");
+  });
+
+  el.btnProjectScan.addEventListener("click", () => {
+    showScreen("scan-program");
+  });
+
+  el.btnProjectFiles.addEventListener("click", () => {
+    refreshRoomsForBuilding(state.selectedProject, state.selectedBuilding);
+    showScreen("files-room");
+  });
+
+  el.btnScanBackBranch.addEventListener("click", () => {
+    showScreen("project-branch");
   });
 
   el.btnRunScan.addEventListener("click", () => {
     el.scanRunBox.textContent = "run program";
   });
 
-  el.filesProjectSelect.addEventListener("change", () => {
-    refreshRoomsForProject(el.filesProjectSelect.value);
+  el.btnFilesBackBranch.addEventListener("click", () => {
+    showScreen("project-branch");
   });
 
-  el.btnFilesViewBackMenu.addEventListener("click", () => {
-    showScreen("files-menu");
+  el.btnLoadRooms.addEventListener("click", () => {
+    refreshRoomsForBuilding(state.selectedProject, state.selectedBuilding);
   });
 
   el.btnFilesRefresh.addEventListener("click", async () => {
-    const project = el.filesProjectSelect.value;
-    const room = el.filesRoomSelect.value;
+    const project = state.selectedProject;
+    const building = state.selectedBuilding;
+    const room = state.selectedRoom;
 
-    if (!project || !room) {
+    if (!project || !building || !room) {
       el.filesList.innerHTML = "";
       const item = document.createElement("li");
-      item.textContent = "Select both project and room first.";
+      item.textContent = "Select project, building, and room first.";
       item.classList.add("error");
       el.filesList.appendChild(item);
       return;
     }
 
     try {
-      const payload = await api.listFiles(project, room);
+      const payload = await api.listFiles(project, building, room);
       const files = payload.files || payload.data || payload || [];
       el.filesList.innerHTML = "";
       if (!files.length) {
@@ -816,9 +955,9 @@ function bindEvents() {
         openBtn.className = "ghost";
         openBtn.textContent = canPreviewInline(name) ? "View" : "Open";
         openBtn.addEventListener("click", () => {
-          const baseUrl = `${API_BASE}/api/files/open?project=${encodeURIComponent(project)}&room=${encodeURIComponent(room)}&filename=${encodeURIComponent(name)}`;
+          const baseUrl = `${API_BASE}/api/files/open?project=${encodeURIComponent(project)}&building=${encodeURIComponent(building)}&room=${encodeURIComponent(room)}&filename=${encodeURIComponent(name)}`;
           if (canPreviewInline(name)) {
-            const previewUrl = `${API_BASE}/api/files/view?project=${encodeURIComponent(project)}&room=${encodeURIComponent(room)}&filename=${encodeURIComponent(name)}`;
+            const previewUrl = `${API_BASE}/api/files/view?project=${encodeURIComponent(project)}&building=${encodeURIComponent(building)}&room=${encodeURIComponent(room)}&filename=${encodeURIComponent(name)}`;
             openFilesViewer(name, previewUrl);
           } else {
             window.open(baseUrl, "_blank", "noopener,noreferrer");
@@ -840,23 +979,62 @@ function bindEvents() {
 
   el.btnAddProject.addEventListener("click", async () => {
     const name = el.newProjectName.value.trim();
+    const buildingName = (el.newBuildingName?.value || "").trim() || "BuildingA";
+    const roomsRaw = (el.newProjectRooms?.value || "").trim();
+    const checklistRaw = (el.newProjectChecklists?.value || "").trim();
+    const blueprintFile = el.newProjectBlueprint?.files?.[0] || null;
+
     if (!name) {
       setResult(el.addProjectResult, "Enter a project name.", false);
       return;
     }
 
-    try {
-      await api.addProject(name);
-      setResult(el.addProjectResult, `Project created: ${name}`);
-      el.newProjectName.value = "";
-      await refreshProjects();
-    } catch (error) {
-      setResult(el.addProjectResult, `Unable to add project: ${error.message}`, false);
-    }
-  });
+    const roomList = roomsRaw
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean);
 
-  el.btnFilesAddBackMenu.addEventListener("click", () => {
-    showScreen("files-menu");
+    if (!roomList.length) {
+      setResult(el.addProjectResult, "Enter at least one room (one per line).", false);
+      return;
+    }
+
+    let checklistMap = {};
+    if (checklistRaw) {
+      try {
+        const parsed = JSON.parse(checklistRaw);
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+          throw new Error("Checklist JSON must be an object map.");
+        }
+        checklistMap = parsed;
+      } catch (error) {
+        setResult(el.addProjectResult, `Checklist JSON invalid: ${error.message}`, false);
+        return;
+      }
+    }
+
+    try {
+      const formData = new FormData();
+      formData.append("name", name);
+      formData.append("building", buildingName);
+      formData.append("rooms", JSON.stringify(roomList));
+      formData.append("checklists", JSON.stringify(checklistMap));
+      if (blueprintFile) {
+        formData.append("blueprint", blueprintFile);
+      }
+
+      await api.setupProject(formData);
+      setResult(el.addProjectResult, `Project setup created: ${name}`);
+      el.newProjectName.value = "";
+      if (el.newBuildingName) el.newBuildingName.value = "";
+      if (el.newProjectRooms) el.newProjectRooms.value = "";
+      if (el.newProjectChecklists) el.newProjectChecklists.value = "";
+      if (el.newProjectBlueprint) el.newProjectBlueprint.value = "";
+      await refreshProjects();
+      showScreen("project-existing");
+    } catch (error) {
+      setResult(el.addProjectResult, `Unable to create project setup: ${error.message}`, false);
+    }
   });
 
   el.btnTutorialPhotoDone.addEventListener("click", onTutorialPhotoCaptured);
