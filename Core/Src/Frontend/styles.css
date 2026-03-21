@@ -57,6 +57,20 @@ body {
   padding: 12px;
 }
 
+.content-panel.tutorial-mode {
+  background: transparent;
+  border-color: transparent;
+  backdrop-filter: none;
+  box-shadow: none;
+  padding: 8px;
+}
+
+.content-panel.tutorial-mode .content-head {
+  border-bottom: 0;
+  margin-bottom: 0;
+  padding-bottom: 6px;
+}
+
 h2 {
   margin: 0;
   font-size: 1.15rem;
@@ -136,7 +150,7 @@ h3 {
 
 .tutorial-hud {
   position: relative;
-  min-height: 74vh;
+  min-height: calc(100vh - 96px);
 }
 
 .hud-card {
@@ -185,9 +199,12 @@ h3 {
   right: 0;
 }
 
-.photo-card {
-  left: 0;
+.photo-floating-btn {
+  position: absolute;
+  left: 50%;
   bottom: 0;
+  transform: translateX(-50%);
+  min-width: 172px;
 }
 
 .dictation-card {
@@ -291,6 +308,10 @@ button.ghost {
 @media (max-width: 900px) {
   .layout { width: calc(100vw - 10px); margin: 5px auto; }
 
+  .content-panel.tutorial-mode {
+    padding: 6px;
+  }
+
   .form-grid {
     grid-template-columns: 1fr;
   }
@@ -301,7 +322,7 @@ button.ghost {
   }
 
   .tutorial-hud {
-    min-height: 72vh;
+    min-height: calc(100vh - 88px);
     display: grid;
     gap: 8px;
     align-content: start;
@@ -310,6 +331,13 @@ button.ghost {
   .hud-card {
     position: static;
     width: auto;
+  }
+
+  .photo-floating-btn {
+    position: static;
+    transform: none;
+    justify-self: center;
+    min-width: 0;
   }
 
   .blueprint-box {

@@ -136,6 +136,11 @@ function showScreen(key) {
   const targetId = screens[key];
   if (!targetId) return;
 
+  const contentPanel = document.querySelector(".content-panel");
+  if (contentPanel) {
+    contentPanel.classList.toggle("tutorial-mode", key === "tutorial-program");
+  }
+
   document.querySelectorAll(".screen").forEach((screen) => {
     screen.classList.toggle("active", screen.id === targetId);
   });
@@ -520,7 +525,16 @@ function bindEvents() {
 
 async function init() {
   bindEvents();
-  showScreen("main-menu");
+  const params = new URLSearchParams(window.location.search);
+  const startInTutorial = params.get("tutorial") === "1";
+
+  if (startInTutorial) {
+    showScreen("tutorial-program");
+    startTutorialFlow();
+  } else {
+    showScreen("main-menu");
+  }
+
   await initCameraBackground();
   await checkHealth();
   await refreshProjects();

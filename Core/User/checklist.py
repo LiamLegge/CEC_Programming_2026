@@ -81,7 +81,7 @@ def _build_room_items(project: str, building: str, room: str) -> list[dict[str, 
 def build_checklist(base_dir: str = BASE_DIR) -> list[dict[str, Any]]:
     if not os.path.exists(base_dir):
         return []
-
+    
     output: list[dict[str, Any]] = []
 
     for project in list_projects():
@@ -90,16 +90,31 @@ def build_checklist(base_dir: str = BASE_DIR) -> list[dict[str, Any]]:
         for building in list_buildings(project):
             room_data: list[dict[str, Any]] = []
 
-            for room in list_rooms(project, building):
-                checklist_items = _build_room_items(project, building, room)
-                room_saved = room_checklist(project, building, room, checklist_items, base_dir)
-                room_data.append({"room": room, "checklist": checklist_items, "json_path": room_saved})
+            for room in _subdir(building_path):
+                room_path = os.path.join(building_path, room)
+                checklist_items: list[dict[str, Any]] = []
 
+                for category in CATEGORIES:
+                    category_path = os.path.join(room_path, category)
+                    files = _files(category_path)
+                    checklist_items.append(
+                    {
+                        "name": category
+                        "completed": len(files) > 0,
+                        "count": len(files),
+                        "files": files,
+                    }
+                )
+            
+            room_saved =  room_checklist(project, building, room, checklist_items, base_dir)
+
+            room_data.append({"room": room, "checklist": checklist_items, "json_path": room_saved})
         building_data.append({"building": building, "rooms": room_data})
         output.append({"project": project, "buildings": building_data})
     return output
 
 
+def save_master_checklist(data: list[dict[str, Any]], path: str = JSON_PATH) -> str:
 def save_master_checklist(data: list[dict[str, Any]], path: str = JSON_PATH) -> str:
     return _save_json(path, data)
 

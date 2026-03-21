@@ -1,0 +1,29 @@
+{
+  "project": "HighSchool_Renovation",
+  "building": "Main_Building",
+  "room": "Room_102",
+  "checklist": [
+    {
+      "name": "photos",
+      "completed": true,
+      "count": 1,
+      "files": [
+        "window_crack.jpg"
+      ]
+    },
+    {
+      "name": "drawings",
+      "completed": true,
+      "count": 1,
+      "files": [
+        "hvac_layout.dwg"
+      ]
+    },
+    {
+      "name": "other",
+      "completed": false,
+      "count": 0,
+      "files": []
+    }
+  ]
+}

@@ -7,11 +7,11 @@ What this includes
 - No partial scoring, no retries, final score at end.
 
 Files
-- index.html: Standalone browser demo with voice capture and keyword scoring.
+- tutorial_redirect.html: Redirect page that opens the integrated tutorial in Frontend.
 - keyword_verifier.py: Reusable Python keyword verifier for the same 3 rules.
 
 How to run
-1. Open index.html in a Chromium-based browser (Edge or Chrome).
+1. Open tutorial_redirect.html in a browser.
 2. Choose language (EN/FR).
 3. Mark photo captured, then type or use voice.
 4. Submit after question 3 to get final score.
@@ -28,9 +28,8 @@ Microphone permission behavior
 - To reduce prompts, run this page from localhost or HTTPS and set site mic permission to Allow.
 
 Where to adjust tolerance and keywords
-- Browser demo: edit minMatches and groups in index.html under the RULES array.
 - Python verifier: edit min_groups_to_pass and required_groups in keyword_verifier.py under RULES.
-- Pass/fail threshold: edit PASS_THRESHOLD in index.html and pass_threshold in score_session in keyword_verifier.py.
+- Pass/fail threshold: edit pass_threshold in score_session in keyword_verifier.py.
 
 Integration note
 - Frontend can keep voice capture in browser.

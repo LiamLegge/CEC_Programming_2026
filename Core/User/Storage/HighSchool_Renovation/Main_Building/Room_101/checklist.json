@@ -1,0 +1,33 @@
+{
+  "project": "HighSchool_Renovation",
+  "building": "Main_Building",
+  "room": "Room_101",
+  "checklist": [
+    {
+      "name": "photos",
+      "completed": true,
+      "count": 2,
+      "files": [
+        "ceiling_damage.png",
+        "front_wall.jpg"
+      ]
+    },
+    {
+      "name": "drawings",
+      "completed": true,
+      "count": 2,
+      "files": [
+        "electrical.dxf",
+        "floor_plan.dwg"
+      ]
+    },
+    {
+      "name": "other",
+      "completed": true,
+      "count": 1,
+      "files": [
+        "notes.md"
+      ]
+    }
+  ]
+}
