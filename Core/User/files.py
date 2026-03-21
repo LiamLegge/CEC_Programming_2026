@@ -39,7 +39,7 @@ def get_category(ext: str) -> str:
     
 def list_projects() -> list[str]:
     """All Existing Projects"""
-    if not os.path.exits(BASE_DIR):
+    if not os.path.exists(BASE_DIR):
         return []
     return [d for d in os.listdir(BASE_DIR) if os.path.isdir(os.path.join(BASE_DIR, d))]
 
