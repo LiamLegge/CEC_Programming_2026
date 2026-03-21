@@ -316,8 +316,52 @@ const FRAME_INTERVAL = 500;
 const TRACK_MAX_DIST = 90;
 const TRACK_MAX_MISSED = 5;
 const SMOOTH_ALPHA = 0.45;
-const storageTarget = { project: "CEC2026", building: "BuildingA", room: "Room1" };
+const storageTarget = { project: "HighSchool_Renovation", building: "Main_Building", room: "Room_101" };
 let selectedRetakeFilename = null;
+let roomSequence = [];
+let currentRoomIndex = -1;
+
+function sameRoom(a, b) {
+  return a.project === b.project && a.building === b.building && a.room === b.room;
+}
+
+function syncCurrentRoomIndex() {
+  currentRoomIndex = roomSequence.findIndex((r) => sameRoom(r, storageTarget));
+}
+
+async function loadRoomSequence() {
+  try {
+    const res = await fetch(`${API}/api/checklist/sequence?project=${encodeURIComponent("HighSchool_Renovation")}`, { cache: "no-store" });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+    const payload = await res.json();
+    const rooms = Array.isArray(payload?.rooms) ? payload.rooms : [];
+    roomSequence = rooms
+      .filter((r) => r && typeof r === "object")
+      .map((r) => ({
+        project: String(r.project || ""),
+        building: String(r.building || ""),
+        room: String(r.room || ""),
+      }))
+      .filter((r) => r.project && r.building && r.room);
+
+    if (!roomSequence.length) {
+      roomSequence = [{ ...storageTarget }];
+    }
+    syncCurrentRoomIndex();
+
+    if (currentRoomIndex < 0 && roomSequence.length) {
+      storageTarget.project = roomSequence[0].project;
+      storageTarget.building = roomSequence[0].building;
+      storageTarget.room = roomSequence[0].room;
+      currentRoomIndex = 0;
+    }
+  } catch (err) {
+    console.warn("room sequence load failed, using current room only", err);
+    roomSequence = [{ ...storageTarget }];
+    currentRoomIndex = 0;
+  }
+}
 
 async function loadChecklist() {
   const fallbackItems = [
@@ -349,6 +393,7 @@ async function loadChecklist() {
       storageTarget.project = String(payload.storage.project || storageTarget.project);
       storageTarget.building = String(payload.storage.building || storageTarget.building);
       storageTarget.room = String(payload.storage.room || storageTarget.room);
+      syncCurrentRoomIndex();
     }
 
     checklistTitle.textContent = title;
@@ -405,6 +450,34 @@ function updateChecklistProgress() {
     retakeBtn.classList.add("hidden");
   }
 }
+
+nextRoomBtn.addEventListener("click", async () => {
+  if (nextRoomBtn.disabled) return;
+
+  if (!roomSequence.length) {
+    await loadRoomSequence();
+  }
+  syncCurrentRoomIndex();
+
+  if (currentRoomIndex < 0) {
+    currentRoomIndex = -1;
+  }
+
+  const nextIndex = currentRoomIndex + 1;
+  if (nextIndex >= roomSequence.length) {
+    nextRoomBtn.disabled = true;
+    nextRoomBtn.textContent = "No more rooms in sequence";
+    return;
+  }
+
+  const nextRoom = roomSequence[nextIndex];
+  storageTarget.project = nextRoom.project;
+  storageTarget.building = nextRoom.building;
+  storageTarget.room = nextRoom.room;
+  currentRoomIndex = nextIndex;
+
+  await loadChecklist();
+});
 
 async function startCamera() {
   try {
@@ -714,8 +787,13 @@ async function loadRoomPhotosForRetake() {
   }
 }
 
-loadChecklist();
-startCamera();
+async function init() {
+  await loadRoomSequence();
+  await loadChecklist();
+  startCamera();
+}
+
+init();
 </script>
 </body>
 </html>
