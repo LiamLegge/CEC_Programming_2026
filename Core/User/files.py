@@ -1,10 +1,11 @@
 import os
 import shutil
 import uuid
+from pathlib import Path
 from fastapi import FastAPI, File, UploadFile,HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
-BASE_DIR = "Storage"
+BASE_DIR = str((Path(__file__).resolve().parents[2] / "Storage").resolve())
 
 PHOTO_EXTENSION = {
     ".pdf": "pdf",
