@@ -1,0 +1,12 @@
+Session: probe-new
+Saved at: 2026-03-21T17:21:53.526529Z
+Project: tutorial/tutorial/probe-new-room
+
+Score: 1/1
+Percent: 100.0%
+
+Per step results:
+- Step 1: Correct (1/1, required 1)
+  Question: Q
+  Rule: R
+  Answer: A

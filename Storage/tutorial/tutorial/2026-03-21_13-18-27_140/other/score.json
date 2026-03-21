@@ -1,14 +1,14 @@
 {
-  "session_id": "2026-03-21_13-09-02_520",
-  "score": 1,
+  "session_id": "2026-03-21_13-18-27_140",
+  "score": 0,
   "total": 3,
-  "percent": 33.33,
-  "saved_at": "2026-03-21T17:09:33.210617Z",
+  "percent": 0.0,
+  "saved_at": "2026-03-21T17:18:29.957354Z",
   "steps": [
     {
       "step_index": 1,
-      "is_correct": true,
-      "matched_groups": 2,
+      "is_correct": false,
+      "matched_groups": 0,
       "required_groups": 2,
       "total_groups": 3
     },

@@ -1,0 +1,21 @@
+{
+  "session_id": "probe-session",
+  "project": "tutorial",
+  "building": "tutorial",
+  "room": "probe-room",
+  "saved_at": "2026-03-21T17:19:41.753351Z",
+  "steps": [
+    {
+      "step_index": 1,
+      "question": "Q",
+      "rule": "R",
+      "answer": "A",
+      "is_correct": true,
+      "matched_groups": 1,
+      "required_groups": 1,
+      "total_groups": 1,
+      "photo_saved_as": null,
+      "photo_path": null
+    }
+  ]
+}
