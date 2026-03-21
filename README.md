@@ -4,4 +4,15 @@ Canadian Engineering Competition in programming @ Sherbrooke 2026. Team Dalhousi
 Team Consists of; Jack Chambers, Ryan LeBlanc, Liam Legge, and Megan Neville
 Based out of Dalhousie University - Sexton Campus
 
+Files will be organized as such -
+
+Core -> Src -> Working user code
+Core -> Inc -> All header files
+Pseudocode -> Front -> per solution
+Pseudocode -> Back -> per solution
+Documentation -> Link to Word and Slides
+Make
+
+
+
 The projecy is...
