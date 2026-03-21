@@ -13,6 +13,11 @@ CMakeUserPresets.json
 .vscode/
 .venv/
 __pycache__/
+certs/*.crt
+certs/*.key
+certs/*.pem
+certs/*.p12
+certs/*.csr
 
 # CLion
 #  JetBrains specific template is maintained in a separate JetBrains.gitignore that can

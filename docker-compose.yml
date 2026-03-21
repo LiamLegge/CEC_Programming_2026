@@ -1,0 +1,19 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: cec_app
+    environment:
+      HOST: 0.0.0.0
+      PORT: 8000
+      SSL_ENABLED: "true"
+      SSL_CERTFILE: /certs/server.crt
+      SSL_KEYFILE: /certs/server.key
+    ports:
+      - "${HTTPS_PORT:-8443}:8000"
+    restart: unless-stopped
+    volumes:
+      - ./Storage:/app/Storage
+      - ./data:/app/data
+      - ./certs:/certs:ro

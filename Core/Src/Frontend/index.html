@@ -2,12 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>CEC Frontend Menu</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
 </head>
 <body>
   <video id="camera-bg" autoplay playsinline muted></video>
@@ -18,6 +19,7 @@
       <header class="content-head">
         <h2 id="screen-title">Main menu</h2>
         <div class="head-actions">
+          <button id="btn-lang-toggle" class="ghost">FR</button>
           <button id="btn-home" class="ghost" hidden>Main menu</button>
           <span id="camera-status" class="chip">Camera: starting</span>
           <span id="api-status" class="chip">API: not checked</span>
@@ -26,10 +28,44 @@
 
       <article class="screen active" id="screen-main-menu">
         <h3>Main menu</h3>
-        <div class="menu-grid menu-grid-2">
+        <div class="menu-grid menu-grid-3">
           <button id="btn-main-project" class="menu-btn">Project</button>
           <button id="btn-main-tutorial" class="menu-btn">Tutorial</button>
+          <button id="btn-main-stakeholder" class="menu-btn">Stakeholder</button>
         </div>
+      </article>
+
+      <article class="screen" id="screen-stakeholder-methods">
+        <h3>Stakeholder - Checklist Methodology</h3>
+        <p class="muted">Desktop workflow for contractors and stakeholders to define inspection methodology and required measurements.</p>
+
+        <div class="stakeholder-grid">
+          <label>Project
+            <select id="stakeholder-project-select"></select>
+          </label>
+          <label>Building
+            <select id="stakeholder-building-select"></select>
+          </label>
+          <label>Room
+            <select id="stakeholder-room-select"></select>
+          </label>
+        </div>
+
+        <div class="row">
+          <label style="width:100%">Checklist title
+            <input id="stakeholder-title" type="text" placeholder="e.g. Mechanical Room Methodology" />
+          </label>
+        </div>
+
+        <div class="stakeholder-actions row">
+          <button id="btn-stakeholder-load" class="ghost">Load room checklist</button>
+          <button id="btn-stakeholder-add-item" class="ghost">Add item</button>
+          <button id="btn-stakeholder-save" class="primary">Save methodology</button>
+          <button id="btn-stakeholder-back-main" class="ghost">Back to main menu</button>
+        </div>
+
+        <div id="stakeholder-item-list" class="stakeholder-item-list"></div>
+        <p id="stakeholder-result" class="result"></p>
       </article>
 
       <article class="screen" id="screen-project-select">
@@ -105,12 +141,65 @@
       </article>
 
       <article class="screen" id="screen-scan-program">
-        <h3>Scan - Run scan program</h3>
+        <h3>Scan - Choose mode</h3>
         <div class="row">
           <button id="btn-scan-back-branch" class="ghost">Back to project flow</button>
         </div>
-        <button id="btn-run-scan" class="primary">Run program</button>
+        <div class="menu-grid menu-grid-2">
+          <button id="btn-run-scan" class="menu-btn">Detector scan</button>
+          <button id="btn-scan-compare" class="menu-btn">Compare scans (AR)</button>
+        </div>
         <div id="scan-run-box" class="program-box">Waiting...</div>
+      </article>
+
+      <article class="screen" id="screen-compare-scans">
+        <div class="row">
+          <button id="btn-compare-back" class="ghost">Back to scan modes</button>
+        </div>
+        <h3>Compare Scans</h3>
+        <p id="compare-project-label" class="muted">Select a room</p>
+        <div class="row">
+          <label>Room
+            <select id="compare-room-select"></select>
+          </label>
+        </div>
+        <p class="section-label">Previous photos — tap to overlay</p>
+        <div id="compare-photo-grid" class="photo-grid"></div>
+        <p id="compare-empty" class="empty-state" hidden>
+          <span class="empty-title">No photos yet</span><br>
+          <span class="empty-sub">Upload a photo or capture one in scan mode.</span>
+        </p>
+        <label class="compare-upload-label">
+          Upload photo
+          <input id="compare-upload" type="file" accept="image/*" />
+        </label>
+      </article>
+
+      <article class="screen" id="screen-compare-assess">
+        <header>
+          <button id="btn-assess-back" class="ghost">← Back</button>
+          <h3>Assessment</h3>
+        </header>
+        <div class="compare-photos">
+          <div class="compare-col">
+            <div class="compare-label">Previous</div>
+            <img id="assess-prev-img" class="compare-img" alt="Previous" />
+          </div>
+          <div class="compare-col">
+            <div class="compare-label">Current</div>
+            <img id="assess-curr-img" class="compare-img" alt="Captured" />
+          </div>
+        </div>
+        <div class="assess-form">
+          <p class="assess-prompt">How has this finding changed?</p>
+          <div class="assess-buttons">
+            <button class="assess-btn assess-improved" data-change="improved">Improved</button>
+            <button class="assess-btn assess-stable" data-change="stable">Stable</button>
+            <button class="assess-btn assess-worsened" data-change="worsened">Worsened</button>
+          </div>
+          <textarea id="assess-notes" class="assess-notes" placeholder="Add observations..." rows="3"></textarea>
+          <button id="btn-assess-save" class="save-btn" disabled>Save Assessment</button>
+        </div>
       </article>
 
       <article class="screen" id="screen-files-room">
@@ -172,6 +261,26 @@
         <iframe id="files-viewer-frame" title="File preview" hidden></iframe>
       </div>
     </section>
+  </div>
+
+  <div id="screen-compare-overlay" class="camera-screen ar-transparent" hidden>
+    <div class="camera-viewport">
+      <div id="ar-canvas-layer" class="ar-canvas-layer"></div>
+    </div>
+    <div id="ar-hint" class="ar-hint" hidden>Tap to place the photo</div>
+    <div id="ar-permission-overlay" class="ar-permission-overlay" hidden>
+      <div class="ar-permission-box">
+        <p>Enable motion tracking for AR</p>
+        <button id="btn-ar-permission" class="ar-permission-btn">Enable Motion Sensors</button>
+      </div>
+    </div>
+    <canvas id="ar-diff-canvas" class="ar-diff-canvas"></canvas>
+    <div id="ar-similarity" class="ar-similarity" hidden>--</div>
+    <button id="btn-ar-reset" class="ar-reset-btn" hidden>Reset</button>
+    <button id="btn-overlay-close" class="overlay-close-fab" aria-label="Close">✕</button>
+    <button id="btn-overlay-capture" class="overlay-capture-fab" aria-label="Capture photo">
+      <span class="capture-btn-inner"></span>
+    </button>
   </div>
   
   <script src="app.js?v=scan-launch-fix-20260321"></script>

@@ -2,15 +2,26 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Red Wire Detector - AR</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-  :root { --accent: #e63946; --bg: #1d1d2b; --card: #2a2a3d; --text: #eee; }
+  :root {
+    --panel: rgba(12, 18, 22, 0.72);
+    --ink: #ecf6f9;
+    --ink-soft: #bed2d8;
+    --line: rgba(236, 246, 249, 0.22);
+    --brand: #19b19a;
+    --brand-deep: #108d7b;
+    --danger: #9a1b2e;
+  }
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body {
-    font-family: system-ui, sans-serif;
-    background: var(--bg);
-    color: var(--text);
+    font-family: "Sora", sans-serif;
+    background: #091114;
+    color: var(--ink);
     overflow: hidden;
     height: 100dvh;
   }
@@ -24,27 +35,40 @@
     top: 0;
     left: 0;
     right: 0;
-    padding: 12px 16px;
+    padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 10px max(10px, env(safe-area-inset-left));
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 12px;
-    background: linear-gradient(180deg, rgba(0, 0, 0, 0.65) 0%, transparent 100%);
+    background: linear-gradient(180deg, rgba(8, 14, 16, 0.78) 0%, transparent 100%);
+  }
+
+  .ghost {
+    font: inherit;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 8px 12px;
+    background: rgba(12, 18, 22, 0.72);
+    color: var(--ink);
+    cursor: pointer;
   }
 
   #hud .pill {
-    background: var(--card);
+    background: var(--panel);
+    border: 1px solid var(--line);
     border-radius: 20px;
     padding: 4px 14px;
-    font-size: 14px;
+    font-size: 13px;
     display: flex;
     align-items: center;
     gap: 6px;
+    max-width: 100%;
   }
 
-  #hud .pill.warn { background: var(--accent); font-weight: 700; }
+  #hud .pill.warn { background: var(--danger); font-weight: 700; }
   #hud .dot { width: 10px; height: 10px; border-radius: 50%; }
-  #hud .dot.green { background: #2ecc71; }
-  #hud .dot.red { background: var(--accent); animation: pulse 0.8s infinite alternate; }
+  #hud .dot.green { background: var(--brand); }
+  #hud .dot.red { background: var(--danger); animation: pulse 0.8s infinite alternate; }
   @keyframes pulse { to { opacity: 0.4; } }
 
   #checklist-panel {
@@ -57,21 +81,32 @@
     padding: 12px;
     border-radius: 14px;
     border: 1px solid rgba(255, 255, 255, 0.2);
-    background: rgba(10, 16, 30, 0.84);
+    background: var(--panel);
     backdrop-filter: blur(6px);
     box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+  }
+
+  #checklist-panel,
+  #photo-modal-card,
+  #hud .pill,
+  #next-room-btn,
+  #retake-btn,
+  #capture-btn,
+  #photo-modal-actions button,
+  .ghost {
+    -webkit-tap-highlight-color: rgba(255, 255, 255, 0.08);
   }
 
   #checklist-panel h3 {
     font-size: 14px;
     letter-spacing: 0.2px;
     margin-bottom: 8px;
-    color: #ffffff;
+    color: var(--ink);
   }
 
   #checklist-progress {
     font-size: 12px;
-    color: #b9c2d0;
+    color: var(--ink-soft);
     margin-bottom: 10px;
   }
 
@@ -89,29 +124,30 @@
     gap: 8px;
     font-size: 13px;
     line-height: 1.35;
-    color: #e6edf3;
+    color: var(--ink);
   }
 
   .check-item input[type="checkbox"] {
     margin-top: 2px;
-    accent-color: #00ff66;
+    accent-color: var(--brand);
   }
 
   #next-room-btn {
     width: 100%;
-    border: none;
+    border: 1px solid var(--brand);
     border-radius: 10px;
     padding: 10px;
     font-size: 12px;
     font-weight: 700;
-    color: #09101f;
-    background: #00ff66;
+    color: #fff;
+    background: var(--brand);
     cursor: pointer;
   }
 
   #next-room-btn:disabled {
-    background: #6f7a8b;
-    color: #d8dee9;
+    background: rgba(12, 18, 22, 0.72);
+    border-color: var(--line);
+    color: var(--ink-soft);
     cursor: not-allowed;
   }
 
@@ -123,7 +159,7 @@
     padding: 10px;
     font-size: 12px;
     font-weight: 700;
-    color: #e6edf3;
+    color: var(--ink);
     background: rgba(17, 26, 43, 0.85);
     cursor: pointer;
   }
@@ -135,13 +171,13 @@
   #capture-btn {
     width: 100%;
     margin-top: 8px;
-    border: none;
+    border: 1px solid var(--brand);
     border-radius: 10px;
     padding: 10px;
     font-size: 12px;
     font-weight: 700;
-    color: #ffffff;
-    background: #1f6feb;
+    color: #fff;
+    background: var(--brand);
     cursor: pointer;
   }
 
@@ -162,8 +198,8 @@
   #photo-modal-card {
     width: min(860px, 94vw);
     max-height: 88dvh;
-    background: #101827;
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(12, 18, 22, 0.9);
+    border: 1px solid var(--line);
     border-radius: 12px;
     padding: 14px;
     overflow: auto;
@@ -188,11 +224,11 @@
     border-radius: 10px;
     overflow: hidden;
     cursor: pointer;
-    background: #1b273b;
+    background: rgba(12, 18, 22, 0.72);
   }
 
   .photo-thumb.selected {
-    border-color: #00ff66;
+    border-color: var(--brand);
   }
 
   .photo-thumb img {
@@ -204,7 +240,7 @@
 
   .photo-name {
     font-size: 11px;
-    color: #c8d1dc;
+    color: var(--ink-soft);
     padding: 6px;
     white-space: nowrap;
     overflow: hidden;
@@ -227,28 +263,273 @@
   }
 
   #retake-confirm-btn {
-    background: #f59e0b;
-    color: #111827;
+    background: var(--brand);
+    color: #fff;
   }
 
   #photo-close-btn {
-    background: #334155;
-    color: #e2e8f0;
+    background: rgba(12, 18, 22, 0.72);
+    border: 1px solid var(--line);
+    color: var(--ink);
   }
 
   #photo-modal-status {
-    color: #c8d1dc;
+    color: var(--ink-soft);
     font-size: 12px;
     margin-bottom: 8px;
   }
 
+  #capture-meta-modal {
+    position: fixed;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 60;
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(3px);
+    padding: 10px;
+  }
+
+  #capture-meta-modal.open {
+    display: flex;
+  }
+
+  #capture-meta-card {
+    width: min(460px, calc(100vw - 12px));
+    max-height: calc(100dvh - 20px);
+    overflow: auto;
+    background: rgba(12, 18, 22, 0.94);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px;
+    display: grid;
+    gap: 10px;
+  }
+
+  #capture-meta-card h3 {
+    margin: 0;
+    font-size: 16px;
+  }
+
+  #capture-meta-status {
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: 12px;
+  }
+
+  #capture-meta-card label {
+    display: grid;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+
+  #capture-meta-card select,
+  #capture-meta-card input {
+    background: rgba(12, 18, 22, 0.74);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 13px;
+  }
+
+  #capture-meta-measurement-fields {
+    display: grid;
+    gap: 8px;
+  }
+
+  #capture-meta-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+  }
+
+  #capture-meta-actions button {
+    border: none;
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  #capture-meta-save-btn {
+    background: var(--brand);
+    color: #fff;
+  }
+
+  #capture-meta-cancel-btn {
+    background: rgba(12, 18, 22, 0.72);
+    border: 1px solid var(--line);
+    color: var(--ink);
+  }
+
   @media (max-width: 860px) {
+    #hud {
+      gap: 8px;
+    }
+
+    #hud .ghost {
+      padding: 8px 10px;
+      min-height: 42px;
+    }
+
+    #hud .pill {
+      font-size: 12px;
+      padding: 4px 10px;
+    }
+
     #checklist-panel {
       width: calc(100vw - 20px);
       right: 10px;
       top: auto;
-      bottom: 10px;
-      max-height: 40dvh;
+      bottom: max(10px, env(safe-area-inset-bottom));
+      max-height: min(46dvh, 360px);
+    }
+
+    #photo-modal-card {
+      width: calc(100vw - 12px);
+      max-height: calc(100dvh - 16px);
+      padding: 10px;
+    }
+
+    #photo-modal-actions {
+      flex-direction: column;
+    }
+
+    #photo-modal-actions button {
+      width: 100%;
+    }
+
+    #capture-meta-actions {
+      flex-direction: column;
+    }
+
+    #capture-meta-actions button {
+      width: 100%;
+      min-height: 44px;
+    }
+  }
+
+  @media (max-width: 520px) {
+    #hud {
+      gap: 6px;
+      padding: max(6px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 8px max(8px, env(safe-area-inset-left));
+    }
+
+    #hud .ghost,
+    #hud .pill {
+      min-height: 40px;
+    }
+
+    #hud .ghost {
+      padding: 8px 10px;
+      font-size: 12px;
+    }
+
+    #checklist-panel {
+      width: calc(100vw - 12px);
+      right: 6px;
+      bottom: max(6px, env(safe-area-inset-bottom));
+      padding: 10px;
+      max-height: min(52dvh, 340px);
+    }
+
+    #checklist-panel h3 {
+      font-size: 13px;
+    }
+
+    #checklist-progress,
+    .check-item,
+    .photo-name {
+      font-size: 12px;
+    }
+
+    #next-room-btn,
+    #retake-btn,
+    #capture-btn,
+    #photo-modal-actions button {
+      min-height: 44px;
+      font-size: 12px;
+    }
+
+    #photo-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .photo-thumb img {
+      height: 82px;
+    }
+  }
+
+  @media (max-width: 380px) {
+    #hud {
+      gap: 4px;
+    }
+
+    #hud .pill {
+      font-size: 11px;
+      padding: 4px 8px;
+    }
+
+    #checklist-panel {
+      width: calc(100vw - 8px);
+      right: 4px;
+      bottom: max(4px, env(safe-area-inset-bottom));
+      border-radius: 10px;
+      max-height: min(56dvh, 320px);
+    }
+
+    #photo-modal-card {
+      width: calc(100vw - 8px);
+      max-height: calc(100dvh - 10px);
+      padding: 8px;
+    }
+  }
+
+  @media (orientation: landscape) and (max-height: 520px) {
+    #hud {
+      gap: 6px;
+      padding-bottom: 6px;
+    }
+
+    #hud .ghost,
+    #hud .pill {
+      min-height: 36px;
+      font-size: 11px;
+    }
+
+    #checklist-panel {
+      top: auto;
+      right: 8px;
+      bottom: max(8px, env(safe-area-inset-bottom));
+      width: min(340px, 48vw);
+      max-height: min(64dvh, 280px);
+      padding: 10px;
+    }
+
+    #checklist-items {
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .check-item {
+      font-size: 12px;
+      line-height: 1.28;
+    }
+
+    #next-room-btn,
+    #retake-btn,
+    #capture-btn {
+      min-height: 40px;
+      padding: 8px;
+    }
+
+    #photo-modal-card {
+      max-height: calc(100dvh - 10px);
     }
   }
 </style>
@@ -259,6 +540,8 @@
   <canvas id="overlay"></canvas>
 
   <div id="hud">
+    <button id="btn-lang-toggle" class="ghost" type="button">EN</button>
+    <button id="btn-back-spa" class="ghost" type="button">← Back</button>
     <div class="pill"><span class="dot green" id="status-dot"></span><span id="status-text">Starting...</span></div>
     <div class="pill" id="bbox-pill">Tracked: 0</div>
   </div>
@@ -287,8 +570,178 @@
   </div>
 </div>
 
+<div id="capture-meta-modal" role="dialog" aria-modal="true" aria-label="Capture details">
+  <div id="capture-meta-card">
+    <h3>Capture details</h3>
+    <p id="capture-meta-status">Select checklist item for this photo.</p>
+
+    <label>Checklist item
+      <select id="capture-meta-item-select"></select>
+    </label>
+
+    <div id="capture-meta-measurement-fields">
+      <label id="capture-meta-measurement-label">Measurement
+        <input id="capture-meta-measurement-input" type="text" placeholder="Enter value" />
+      </label>
+      <label>Unit
+        <input id="capture-meta-measurement-unit" type="text" placeholder="mm, cm, degrees..." />
+      </label>
+      <label>Notes (optional)
+        <input id="capture-meta-measurement-note" type="text" placeholder="Optional notes" />
+      </label>
+    </div>
+
+    <div id="capture-meta-actions">
+      <button id="capture-meta-cancel-btn">Cancel</button>
+      <button id="capture-meta-save-btn">Save photo</button>
+    </div>
+  </div>
+</div>
+
 <script>
-const API = "http://127.0.0.1:8000";
+function isLoopbackHost(hostname) {
+  return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1";
+}
+
+function resolveApiBase() {
+  const saved = window.localStorage.getItem("cec_api_base");
+  if (!saved) {
+    return `${window.location.protocol}//${window.location.host}`;
+  }
+
+  try {
+    const url = new URL(saved, window.location.href);
+    const pageIsLoopback = isLoopbackHost(window.location.hostname);
+    const savedIsLoopback = isLoopbackHost(url.hostname);
+
+    if (!pageIsLoopback && savedIsLoopback) {
+      window.localStorage.removeItem("cec_api_base");
+      return `${window.location.protocol}//${window.location.host}`;
+    }
+
+    return url.origin;
+  } catch {
+    window.localStorage.removeItem("cec_api_base");
+    return `${window.location.protocol}//${window.location.host}`;
+  }
+}
+
+const API = resolveApiBase();
+const LANGUAGE_KEY = "cec_lang";
+let currentLanguage = (window.localStorage.getItem(LANGUAGE_KEY) || "fr").toLowerCase() === "en" ? "en" : "fr";
+
+const i18n = {
+  fr: {
+    back: "← Retour",
+    starting: "Démarrage...",
+    tracked: "Suivis : {count}",
+    roomChecklist: "Checklist de la salle",
+    loadingChecklist: "Chargement de la checklist...",
+    completeBeforeNext: "Complétez tous les éléments avant la salle suivante",
+    retakePhotos: "Reprendre les photos",
+    captureScreen: "Capturer l'écran",
+    selectRetake: "Sélectionnez une photo à reprendre",
+    loadingPhotos: "Chargement des photos de la salle...",
+    cancel: "Annuler",
+    deleteAndRetake: "Supprimer et reprendre",
+    completed: "{done}/{total} terminés",
+    moveNextRoom: "Passer à la salle suivante",
+    noMoreRooms: "Plus de salles dans la séquence",
+    cameraUnavailableApi: "API caméra indisponible",
+    cameraNeedsHttps: "La caméra exige HTTPS ou localhost",
+    cameraReady: "Caméra prête",
+    cameraError: "Erreur caméra",
+    exposedDetected: "Fil exposé détecté",
+    scanning: "Analyse...",
+    exposedWire: "Fil exposé",
+    deletingPhoto: "Suppression de {name}...",
+    deletedCapturing: "Supprimée. Capture d'une nouvelle photo...",
+    couldNotDelete: "Impossible de supprimer la photo sélectionnée.",
+    saving: "Sauvegarde...",
+    capturedStored: "Capturé et sauvegardé",
+    captureFailed: "Échec de capture",
+    noPhotosYet: "Aucune photo trouvée dans cette salle.",
+    selectOnePhoto: "Sélectionnez une photo à supprimer puis reprendre.",
+    failedLoadPhotos: "Échec du chargement des photos de la salle.",
+    captureDetailsTitle: "Détails de capture",
+    selectChecklistForPhoto: "Sélectionnez l'élément checklist pour cette photo.",
+    checklistItem: "Élément checklist",
+    measurement: "Mesure",
+    unit: "Unité",
+    notesOptional: "Notes (optionnel)",
+    enterValue: "Entrer la valeur",
+    measurementUnitPlaceholder: "mm, cm, degrés...",
+    optionalNotes: "Notes optionnelles",
+    savePhoto: "Sauvegarder la photo",
+    pleaseSelectChecklistItem: "Veuillez sélectionner un élément checklist.",
+    measurementRequired: "Une mesure est requise pour cet élément checklist.",
+    methodPrefix: "Méthode :",
+    measureWithUnit: "Mesurer ({unit})",
+    measurementRequiredShort: "Mesure requise",
+    measurementForItem: "Mesure pour : {text}",
+    capturing: "Capture...",
+    capturedEnterDetails: "Capturé. Entrez les détails..."
+  },
+  en: {
+    back: "← Back",
+    starting: "Starting...",
+    tracked: "Tracked: {count}",
+    roomChecklist: "Room Checklist",
+    loadingChecklist: "Loading checklist...",
+    completeBeforeNext: "Complete all items before next room",
+    retakePhotos: "Retake photos",
+    captureScreen: "Capture screen",
+    selectRetake: "Select a photo to retake",
+    loadingPhotos: "Loading room photos...",
+    cancel: "Cancel",
+    deleteAndRetake: "Delete selected and retake",
+    completed: "{done}/{total} completed",
+    moveNextRoom: "Move to next room",
+    noMoreRooms: "No more rooms in sequence",
+    cameraUnavailableApi: "Camera API unavailable",
+    cameraNeedsHttps: "Camera needs HTTPS or localhost",
+    cameraReady: "Camera ready",
+    cameraError: "Camera error",
+    exposedDetected: "Exposed wire detected",
+    scanning: "Scanning...",
+    exposedWire: "Exposed wire",
+    deletingPhoto: "Deleting {name}...",
+    deletedCapturing: "Deleted. Capturing new photo...",
+    couldNotDelete: "Could not delete selected photo.",
+    saving: "Saving...",
+    capturedStored: "Captured and stored",
+    captureFailed: "Capture failed",
+    noPhotosYet: "No photos found in this room yet.",
+    selectOnePhoto: "Select one photo to delete and retake.",
+    failedLoadPhotos: "Failed to load room photos.",
+    captureDetailsTitle: "Capture details",
+    selectChecklistForPhoto: "Select checklist item for this photo.",
+    checklistItem: "Checklist item",
+    measurement: "Measurement",
+    unit: "Unit",
+    notesOptional: "Notes (optional)",
+    enterValue: "Enter value",
+    measurementUnitPlaceholder: "mm, cm, degrees...",
+    optionalNotes: "Optional notes",
+    savePhoto: "Save photo",
+    pleaseSelectChecklistItem: "Please select a checklist item.",
+    measurementRequired: "Measurement is required for this checklist item.",
+    methodPrefix: "Method:",
+    measureWithUnit: "Measure ({unit})",
+    measurementRequiredShort: "Measurement required",
+    measurementForItem: "Measurement for: {text}",
+    capturing: "Capturing...",
+    capturedEnterDetails: "Captured. Enter details..."
+  }
+};
+
+function t(key, vars = {}) {
+  let value = (i18n[currentLanguage] && i18n[currentLanguage][key]) || i18n.en[key] || key;
+  Object.entries(vars).forEach(([name, v]) => {
+    value = value.replaceAll(`{${name}}`, String(v));
+  });
+  return value;
+}
 
 const video = document.getElementById("video");
 const overlay = document.getElementById("overlay");
@@ -302,11 +755,66 @@ const checklistItems = document.getElementById("checklist-items");
 const nextRoomBtn = document.getElementById("next-room-btn");
 const retakeBtn = document.getElementById("retake-btn");
 const captureBtn = document.getElementById("capture-btn");
+const btnBackSpa = document.getElementById("btn-back-spa");
 const photoModal = document.getElementById("photo-modal");
 const photoGrid = document.getElementById("photo-grid");
 const photoModalStatus = document.getElementById("photo-modal-status");
 const photoCloseBtn = document.getElementById("photo-close-btn");
 const retakeConfirmBtn = document.getElementById("retake-confirm-btn");
+const btnLangToggle = document.getElementById("btn-lang-toggle");
+
+function applyLanguage() {
+  document.documentElement.lang = currentLanguage;
+  if (btnLangToggle) btnLangToggle.textContent = currentLanguage === "fr" ? "EN" : "FR";
+  if (btnBackSpa) btnBackSpa.textContent = t("back");
+  if (statusText && statusText.textContent.trim() === "Starting...") statusText.textContent = t("starting");
+  if (bboxPill) bboxPill.textContent = t("tracked", { count: 0 });
+  if (checklistTitle) checklistTitle.textContent = t("roomChecklist");
+  if (checklistProgress && checklistProgress.textContent.includes("Loading")) checklistProgress.textContent = t("loadingChecklist");
+  if (nextRoomBtn) nextRoomBtn.textContent = t("completeBeforeNext");
+  if (retakeBtn) retakeBtn.textContent = t("retakePhotos");
+  if (captureBtn) captureBtn.textContent = t("captureScreen");
+  const modalHeading = document.querySelector("#photo-modal-head h3");
+  if (modalHeading) modalHeading.textContent = t("selectRetake");
+  if (photoModalStatus && photoModalStatus.textContent.includes("Loading")) photoModalStatus.textContent = t("loadingPhotos");
+  if (photoCloseBtn) photoCloseBtn.textContent = t("cancel");
+  if (retakeConfirmBtn) retakeConfirmBtn.textContent = t("deleteAndRetake");
+  const captureTitle = document.querySelector("#capture-meta-card h3");
+  if (captureTitle) captureTitle.textContent = t("captureDetailsTitle");
+  if (captureMetaStatus) captureMetaStatus.textContent = t("selectChecklistForPhoto");
+  if (captureMetaMeasurementInput) captureMetaMeasurementInput.placeholder = t("enterValue");
+  if (captureMetaMeasurementUnit) captureMetaMeasurementUnit.placeholder = t("measurementUnitPlaceholder");
+  if (captureMetaMeasurementNote) captureMetaMeasurementNote.placeholder = t("optionalNotes");
+  const captureItemLabel = captureMetaItemSelect?.parentElement;
+  if (captureItemLabel && captureItemLabel.firstChild) captureItemLabel.firstChild.textContent = `${t("checklistItem")} `;
+  const captureMeasurementLabel = captureMetaMeasurementInput?.parentElement;
+  if (captureMeasurementLabel && captureMeasurementLabel.firstChild) captureMeasurementLabel.firstChild.textContent = `${t("measurement")} `;
+  const captureUnitLabel = captureMetaMeasurementUnit?.parentElement;
+  if (captureUnitLabel && captureUnitLabel.firstChild) captureUnitLabel.firstChild.textContent = `${t("unit")} `;
+  const captureNotesLabel = captureMetaMeasurementNote?.parentElement;
+  if (captureNotesLabel && captureNotesLabel.firstChild) captureNotesLabel.firstChild.textContent = `${t("notesOptional")} `;
+  if (captureMetaCancelBtn) captureMetaCancelBtn.textContent = t("cancel");
+  if (captureMetaSaveBtn) captureMetaSaveBtn.textContent = t("savePhoto");
+}
+
+if (btnLangToggle) {
+  btnLangToggle.addEventListener("click", () => {
+    currentLanguage = currentLanguage === "fr" ? "en" : "fr";
+    window.localStorage.setItem(LANGUAGE_KEY, currentLanguage);
+    applyLanguage();
+    updateChecklistProgress();
+  });
+}
+const captureMetaModal = document.getElementById("capture-meta-modal");
+const captureMetaStatus = document.getElementById("capture-meta-status");
+const captureMetaItemSelect = document.getElementById("capture-meta-item-select");
+const captureMetaMeasurementFields = document.getElementById("capture-meta-measurement-fields");
+const captureMetaMeasurementLabel = document.getElementById("capture-meta-measurement-label");
+const captureMetaMeasurementInput = document.getElementById("capture-meta-measurement-input");
+const captureMetaMeasurementUnit = document.getElementById("capture-meta-measurement-unit");
+const captureMetaMeasurementNote = document.getElementById("capture-meta-measurement-note");
+const captureMetaCancelBtn = document.getElementById("capture-meta-cancel-btn");
+const captureMetaSaveBtn = document.getElementById("capture-meta-save-btn");
 
 let detecting = false;
 let tracks = [];
@@ -325,6 +833,20 @@ const storageTarget = {
 let selectedRetakeFilename = null;
 let roomSequence = [];
 let currentRoomIndex = -1;
+let activeChecklistItems = [];
+
+function navigateBackToSpa() {
+  if (window.history.length > 1 && document.referrer) {
+    window.history.back();
+    return;
+  }
+
+  const fallbackUrl = new URL("index.html", window.location.href);
+  fallbackUrl.searchParams.set("project", storageTarget.project);
+  fallbackUrl.searchParams.set("building", storageTarget.building);
+  fallbackUrl.searchParams.set("room", storageTarget.room);
+  window.location.href = fallbackUrl.toString();
+}
 
 function sameRoom(a, b) {
   return a.project === b.project && a.building === b.building && a.room === b.room;
@@ -377,22 +899,58 @@ async function loadChecklist() {
     "Inspect ceiling/wall moisture signs",
   ];
 
+  const buildFallbackStructured = () =>
+    fallbackItems.map((text, index) => ({
+      id: `fallback_${index + 1}`,
+      text,
+      methodology: "",
+      requires_measurement: false,
+      measurement_prompt: "",
+      measurement_unit: "",
+    }));
+
   try {
-    // Primary source: generated checklist from Core/User/checklist.py
     const roomUrl = `${API}/api/checklist/room?project=${encodeURIComponent(storageTarget.project)}&building=${encodeURIComponent(storageTarget.building)}&room=${encodeURIComponent(storageTarget.room)}`;
     let response = await fetch(roomUrl, { cache: "no-store" });
 
-    // Fallback source: static web/checklist.json
     if (!response.ok) {
       response = await fetch(`${API}/checklist.json`, { cache: "no-store" });
     }
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
     const payload = await response.json();
-    const title = typeof payload?.title === "string" ? payload.title : "Room Checklist";
+    const title = typeof payload?.title === "string" ? payload.title : t("roomChecklist");
     const items = Array.isArray(payload?.items)
-      ? payload.items.filter((v) => typeof v === "string" && v.trim())
-      : fallbackItems;
+      ? payload.items
+          .map((item, index) => {
+            if (typeof item === "string") {
+              const text = item.trim();
+              if (!text) return null;
+              return {
+                id: `item_${index + 1}`,
+                text,
+                methodology: "",
+                requires_measurement: false,
+                measurement_prompt: "",
+                measurement_unit: "",
+              };
+            }
+
+            if (!item || typeof item !== "object") return null;
+            const text = String(item.text || "").trim();
+            if (!text) return null;
+
+            return {
+              id: String(item.id || `item_${index + 1}`),
+              text,
+              methodology: String(item.methodology || "").trim(),
+              requires_measurement: Boolean(item.requires_measurement),
+              measurement_prompt: String(item.measurement_prompt || "").trim(),
+              measurement_unit: String(item.measurement_unit || "").trim(),
+            };
+          })
+          .filter(Boolean)
+      : [];
 
     if (payload?.storage && typeof payload.storage === "object") {
       storageTarget.project = String(payload.storage.project || storageTarget.project);
@@ -402,18 +960,23 @@ async function loadChecklist() {
     }
 
     checklistTitle.textContent = title;
-    renderChecklist(items.length ? items : fallbackItems);
+    if (items.length) {
+      renderChecklist(items);
+    } else {
+      renderChecklist(buildFallbackStructured());
+    }
   } catch (err) {
     console.warn("checklist load failed, using fallback", err);
-    checklistTitle.textContent = "Room Checklist";
-    renderChecklist(fallbackItems);
+    checklistTitle.textContent = t("roomChecklist");
+    renderChecklist(buildFallbackStructured());
   }
 }
 
 function renderChecklist(items) {
+  activeChecklistItems = items.slice();
   checklistItems.innerHTML = "";
 
-  items.forEach((text, index) => {
+  items.forEach((item, index) => {
     const li = document.createElement("li");
     li.className = "check-item";
 
@@ -424,14 +987,141 @@ function renderChecklist(items) {
 
     const label = document.createElement("label");
     label.setAttribute("for", box.id);
-    label.textContent = text;
+    label.textContent = item.text;
+
+    if (item.requires_measurement) {
+      const badge = document.createElement("span");
+      badge.style.marginLeft = "8px";
+      badge.style.fontSize = "11px";
+      badge.style.padding = "2px 6px";
+      badge.style.borderRadius = "999px";
+      badge.style.border = "1px solid rgba(255,255,255,0.35)";
+      badge.style.background = "rgba(25, 177, 154, 0.25)";
+      badge.textContent = item.measurement_unit
+        ? t("measureWithUnit", { unit: item.measurement_unit })
+        : t("measurementRequiredShort");
+      label.appendChild(badge);
+    }
 
     li.appendChild(box);
     li.appendChild(label);
+
+    if (item.methodology) {
+      const method = document.createElement("div");
+      method.style.marginLeft = "28px";
+      method.style.marginTop = "4px";
+      method.style.fontSize = "12px";
+      method.style.color = "var(--ink-soft)";
+      method.textContent = `${t("methodPrefix")} ${item.methodology}`;
+      li.appendChild(method);
+    }
+
     checklistItems.appendChild(li);
   });
 
   updateChecklistProgress();
+}
+
+function getDefaultChecklistSelectionIndex() {
+  const boxes = checklistItems.querySelectorAll('input[type="checkbox"]');
+  for (let i = 0; i < boxes.length; i += 1) {
+    if (!boxes[i].checked) {
+      return i;
+    }
+  }
+  return 0;
+}
+
+function updateCaptureMetaMeasurementFields() {
+  const selectedIndex = Number.parseInt(captureMetaItemSelect.value, 10);
+  const item = activeChecklistItems[selectedIndex];
+  if (!item) {
+    captureMetaMeasurementFields.style.display = "none";
+    return;
+  }
+
+  captureMetaMeasurementUnit.value = item.measurement_unit || "";
+  if (item.requires_measurement) {
+    captureMetaMeasurementFields.style.display = "grid";
+    const promptText = item.measurement_prompt || t("measurementForItem", { text: item.text });
+    captureMetaMeasurementLabel.childNodes[0].textContent = `${promptText} `;
+  } else {
+    captureMetaMeasurementFields.style.display = "none";
+    captureMetaMeasurementLabel.childNodes[0].textContent = `${t("measurement")} `;
+    captureMetaMeasurementInput.value = "";
+    captureMetaMeasurementNote.value = "";
+  }
+}
+
+function collectCaptureMetadata() {
+  if (!activeChecklistItems.length) {
+    return Promise.resolve({ ok: true, meta: null });
+  }
+
+  return new Promise((resolve) => {
+    captureMetaItemSelect.innerHTML = "";
+    activeChecklistItems.forEach((item, index) => {
+      const option = document.createElement("option");
+      option.value = String(index);
+      option.textContent = `${index + 1}. ${item.text}`;
+      captureMetaItemSelect.appendChild(option);
+    });
+
+    const defaultIndex = getDefaultChecklistSelectionIndex();
+    captureMetaItemSelect.value = String(defaultIndex);
+    captureMetaStatus.textContent = t("selectChecklistForPhoto");
+    captureMetaMeasurementInput.value = "";
+    captureMetaMeasurementNote.value = "";
+    updateCaptureMetaMeasurementFields();
+    captureMetaModal.classList.add("open");
+
+    const cleanup = () => {
+      captureMetaModal.classList.remove("open");
+      captureMetaItemSelect.removeEventListener("change", onChange);
+      captureMetaCancelBtn.removeEventListener("click", onCancel);
+      captureMetaSaveBtn.removeEventListener("click", onSave);
+    };
+
+    const onChange = () => {
+      captureMetaStatus.textContent = t("selectChecklistForPhoto");
+      updateCaptureMetaMeasurementFields();
+    };
+
+    const onCancel = () => {
+      cleanup();
+      resolve({ ok: false, reason: "cancelled" });
+    };
+
+    const onSave = () => {
+      const selectedIndex = Number.parseInt(captureMetaItemSelect.value, 10);
+      const item = activeChecklistItems[selectedIndex];
+      if (!item) {
+        captureMetaStatus.textContent = t("pleaseSelectChecklistItem");
+        return;
+      }
+
+      const measurementValue = captureMetaMeasurementInput.value.trim();
+      if (item.requires_measurement && !measurementValue) {
+        captureMetaStatus.textContent = t("measurementRequired");
+        return;
+      }
+
+      const meta = {
+        checklist_item_id: item.id,
+        checklist_item_text: item.text,
+        measurement_value: measurementValue,
+        measurement_unit: (captureMetaMeasurementUnit.value || "").trim(),
+        measurement_note: (captureMetaMeasurementNote.value || "").trim(),
+      };
+
+      cleanup();
+      resolve({ ok: true, meta });
+    };
+
+    captureMetaItemSelect.addEventListener("change", onChange);
+    captureMetaCancelBtn.addEventListener("click", onCancel);
+    captureMetaSaveBtn.addEventListener("click", onSave);
+  });
 }
 
 function updateChecklistProgress() {
@@ -442,12 +1132,12 @@ function updateChecklistProgress() {
     if (box.checked) done += 1;
   });
 
-  checklistProgress.textContent = `${done}/${total} completed`;
+  checklistProgress.textContent = t("completed", { done, total });
   const allDone = total > 0 && done === total;
   nextRoomBtn.disabled = !allDone;
   nextRoomBtn.textContent = allDone
-    ? "Move to next room"
-    : "Complete all items before next room";
+    ? t("moveNextRoom")
+    : t("completeBeforeNext");
 
   if (allDone) {
     retakeBtn.classList.remove("hidden");
@@ -471,7 +1161,7 @@ nextRoomBtn.addEventListener("click", async () => {
   const nextIndex = currentRoomIndex + 1;
   if (nextIndex >= roomSequence.length) {
     nextRoomBtn.disabled = true;
-    nextRoomBtn.textContent = "No more rooms in sequence";
+    nextRoomBtn.textContent = t("noMoreRooms");
     return;
   }
 
@@ -485,6 +1175,14 @@ nextRoomBtn.addEventListener("click", async () => {
 });
 
 async function startCamera() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    statusDot.className = "dot red";
+    statusText.textContent = window.isSecureContext
+      ? t("cameraUnavailableApi")
+      : t("cameraNeedsHttps");
+    return;
+  }
+
   try {
     const stream = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } },
@@ -494,11 +1192,11 @@ async function startCamera() {
     await video.play();
     resizeOverlay();
     statusDot.className = "dot green";
-    statusText.textContent = "Camera ready";
+    statusText.textContent = t("cameraReady");
     requestAnimationFrame(loop);
   } catch (err) {
     statusDot.className = "dot red";
-    statusText.textContent = "Camera error";
+    statusText.textContent = window.isSecureContext ? t("cameraError") : t("cameraNeedsHttps");
     console.error(err);
   }
 }
@@ -546,14 +1244,14 @@ async function sendForDetection(blob) {
 
 function updateHUD(result, trackedWires) {
   const pct = result?.red_percent ?? 0;
-  bboxPill.textContent = `Tracked: ${trackedWires.length}`;
+  bboxPill.textContent = t("tracked", { count: trackedWires.length });
 
   if (pct > 1) {
     statusDot.className = "dot red";
-    statusText.textContent = "Exposed wire detected";
+    statusText.textContent = t("exposedDetected");
   } else {
     statusDot.className = "dot green";
-    statusText.textContent = "Scanning...";
+    statusText.textContent = t("scanning");
   }
 }
 
@@ -662,7 +1360,7 @@ function drawAugmentedOverlay(trackedWires) {
       ctx.strokeRect(x, y, w, h);
     }
 
-    const tag = "Exposed wire";
+    const tag = t("exposedWire");
     ctx.font = "700 13px system-ui";
     const tagW = ctx.measureText(tag).width + 18;
 
@@ -683,7 +1381,7 @@ retakeBtn.addEventListener("click", async () => {
   selectedRetakeFilename = null;
   retakeConfirmBtn.disabled = true;
   photoGrid.innerHTML = "";
-  photoModalStatus.textContent = "Loading room photos...";
+  photoModalStatus.textContent = t("loadingPhotos");
   photoModal.classList.add("open");
   await loadRoomPhotosForRetake();
 });
@@ -695,7 +1393,7 @@ photoCloseBtn.addEventListener("click", () => {
 retakeConfirmBtn.addEventListener("click", async () => {
   if (!selectedRetakeFilename) return;
   retakeConfirmBtn.disabled = true;
-  photoModalStatus.textContent = `Deleting ${selectedRetakeFilename}...`;
+  photoModalStatus.textContent = t("deletingPhoto", { name: selectedRetakeFilename });
 
   try {
     const deleteUrl = `${API}/api/photos?project=${encodeURIComponent(storageTarget.project)}&building=${encodeURIComponent(storageTarget.building)}&room=${encodeURIComponent(storageTarget.room)}&filename=${encodeURIComponent(selectedRetakeFilename)}`;
@@ -705,27 +1403,61 @@ retakeConfirmBtn.addEventListener("click", async () => {
       throw new Error(msg || "Delete failed");
     }
 
-    photoModalStatus.textContent = "Deleted. Capturing new photo...";
+    photoModalStatus.textContent = t("deletedCapturing");
     photoModal.classList.remove("open");
     await captureAndStore(captureBtn);
   } catch (err) {
     console.error(err);
-    photoModalStatus.textContent = "Could not delete selected photo.";
+    photoModalStatus.textContent = t("couldNotDelete");
     retakeConfirmBtn.disabled = false;
   }
 });
 
+btnBackSpa.addEventListener("click", () => {
+  navigateBackToSpa();
+});
+
 async function captureAndStore(buttonEl) {
   buttonEl.disabled = true;
-  buttonEl.textContent = "Saving...";
+  buttonEl.textContent = t("capturing");
+
+  let blob;
+  try {
+    blob = await grabFrame();
+  } catch (err) {
+    console.error(err);
+    buttonEl.textContent = t("captureFailed");
+    setTimeout(() => {
+      buttonEl.disabled = false;
+      buttonEl.textContent = t("captureScreen");
+    }, 1400);
+    return false;
+  }
+
+  buttonEl.textContent = t("capturedEnterDetails");
+  const metaResult = await collectCaptureMetadata();
+  if (!metaResult.ok) {
+    buttonEl.disabled = false;
+    buttonEl.textContent = t("captureScreen");
+    return false;
+  }
+
+  buttonEl.textContent = t("saving");
 
   try {
-    const blob = await grabFrame();
     const fd = new FormData();
     fd.append("image", blob, "capture.jpg");
     fd.append("project", storageTarget.project);
     fd.append("building", storageTarget.building);
     fd.append("room", storageTarget.room);
+
+    if (metaResult.meta) {
+      fd.append("checklist_item_id", metaResult.meta.checklist_item_id || "");
+      fd.append("checklist_item_text", metaResult.meta.checklist_item_text || "");
+      fd.append("measurement_value", metaResult.meta.measurement_value || "");
+      fd.append("measurement_unit", metaResult.meta.measurement_unit || "");
+      fd.append("measurement_note", metaResult.meta.measurement_note || "");
+    }
 
     const res = await fetch(`${API}/api/capture`, { method: "POST", body: fd });
     if (!res.ok) {
@@ -733,16 +1465,16 @@ async function captureAndStore(buttonEl) {
       throw new Error(msg || "Capture failed");
     }
 
-    buttonEl.textContent = "Captured and stored";
+    buttonEl.textContent = t("capturedStored");
     return true;
   } catch (err) {
     console.error(err);
-    buttonEl.textContent = "Capture failed";
+    buttonEl.textContent = t("captureFailed");
     return false;
   } finally {
     setTimeout(() => {
       buttonEl.disabled = false;
-      buttonEl.textContent = "Capture screen";
+      buttonEl.textContent = t("captureScreen");
     }, 1400);
   }
 }
@@ -757,11 +1489,11 @@ async function loadRoomPhotosForRetake() {
 
     photoGrid.innerHTML = "";
     if (!photos.length) {
-      photoModalStatus.textContent = "No photos found in this room yet.";
+      photoModalStatus.textContent = t("noPhotosYet");
       return;
     }
 
-    photoModalStatus.textContent = "Select one photo to delete and retake.";
+    photoModalStatus.textContent = t("selectOnePhoto");
     photos.forEach((p) => {
       const tile = document.createElement("div");
       tile.className = "photo-thumb";
@@ -788,11 +1520,12 @@ async function loadRoomPhotosForRetake() {
     });
   } catch (err) {
     console.error(err);
-    photoModalStatus.textContent = "Failed to load room photos.";
+    photoModalStatus.textContent = t("failedLoadPhotos");
   }
 }
 
 async function init() {
+  applyLanguage();
   await loadRoomSequence();
   await loadChecklist();
   startCamera();

@@ -2,24 +2,16 @@
   "project": "SingleFamily_Home",
   "building": "Main_House",
   "room": "Exterior",
-  "checklist": [
+  "title": "Exterior Checklist",
+  "items": [
     {
-      "name": "photos",
-      "completed": false,
-      "count": 0,
-      "files": []
-    },
-    {
-      "name": "drawings",
-      "completed": false,
-      "count": 0,
-      "files": []
-    },
-    {
-      "name": "other",
-      "completed": false,
-      "count": 0,
-      "files": []
+      "id": "item_1",
+      "text": "Inspect outlet cover",
+      "methodology": "Visual check",
+      "requires_measurement": false,
+      "measurement_prompt": "",
+      "measurement_unit": ""
     }
-  ]
+  ],
+  "saved_at": "2026-03-21T19:13:01.333618Z"
 }

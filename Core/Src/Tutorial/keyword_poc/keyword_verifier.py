@@ -3,6 +3,9 @@ import unicodedata
 from dataclasses import dataclass
 from typing import Dict, List
 
+# AI-assisted note: the rule-table and normalization/matching structure were
+# initially generated with AI and then edited by the team for this project POC.
+
 
 @dataclass(frozen=True)
 class Rule:
@@ -114,16 +117,16 @@ def verify_answer(question_id: str, language: str, answer_text: str) -> dict:
         "total_groups": total,
         "missing_groups": missing_groups,
         "reason": (
-            "Enough required concept groups were matched."
+            "Required concept groups matched."
             if total > 0 and matched >= required_to_pass
-            else f"Missing required concept groups ({matched}/{required_to_pass} required)."
+            else f"Not enough required concept groups matched ({matched}/{required_to_pass})."
         ),
     }
 
 
 def score_session(answers: List[dict], pass_threshold: float = 0.75) -> dict:
     if len(answers) != 3:
-        raise ValueError("POC requires exactly 3 answers.")
+        raise ValueError("This tutorial flow expects exactly 3 answers.")
 
     results = [
         verify_answer(
